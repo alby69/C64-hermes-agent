@@ -1,0 +1,7 @@
+name: "visual_debugger"
+description: "Vision-LLM Agent analyzing C64 emulator screenshots to identify crashes and graphical glitches"
+version: "1.0.0"
+capabilities:
+  - "analyze_screenshot"
+  - "detect_crash"
+  - "verify_behavior"

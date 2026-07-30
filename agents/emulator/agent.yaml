@@ -1,0 +1,8 @@
+name: "emulator"
+description: "Emulator Agent managing headless VICE execution and state extraction"
+version: "1.0.0"
+capabilities:
+  - "launch_vice"
+  - "load_media"
+  - "send_keys"
+  - "get_state"

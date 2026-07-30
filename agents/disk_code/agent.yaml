@@ -1,0 +1,8 @@
+name: "disk_code"
+description: "C64 Disk and Editor Agent manipulating D64 image files, tokenizing BASIC, and converting PETSCII"
+version: "1.0.0"
+capabilities:
+  - "create_disk"
+  - "inject_prg"
+  - "list_disk"
+  - "tokenize_basic"
