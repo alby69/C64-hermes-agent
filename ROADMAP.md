@@ -2,7 +2,7 @@
 
 Questa roadmap delinea le fasi di sviluppo necessarie per trasformare l'attuale idea architetturale in una piattaforma software completa, autonoma e funzionante per la programmazione del Commodore 64.
 
-La strategia prevede un approccio incrementale in 4 fasi, passando da un assistente cognitivo basato su RAG a un agente closed-loop multi-agente in grado di programmare, compilare, testare e correggere codice autonomamente.
+La strategia prevede un approccio incrementale in 4 fasi, passando da un sottomodulo integrato con RAG a un agente closed-loop multi-agente in grado di programmare, compilare, testare e correggere codice autonomamente, preservando la pulizia architetturale grazie all'uso di **Git Submodules**.
 
 ---
 
@@ -10,9 +10,10 @@ La strategia prevede un approccio incrementale in 4 fasi, passando da un assiste
 
 ```text
  ┌─────────────────────────┐     ┌─────────────────────────┐
- │   FASE 1: Chat & RAG    │ ──> │   FASE 2: Compilation   │
- │   - Qdrant Vector DB    │     │   - MCP KickAssembler   │
- │   - Skill BASIC & ASM   │     │   - MCP VICE Basico     │
+ │   FASE 1: Setup & RAG   │ ──> │   FASE 2: Compilation   │
+ │   - Submodule Integration│     │   - MCP KickAssembler   │
+ │   - Qdrant Vector DB    │     │   - MCP VICE Basico     │
+ │   - Skill BASIC & ASM   │     │                         │
  └─────────────────────────┘     └────────────┬────────────┘
                                               │
                                               ▼
@@ -28,19 +29,22 @@ La strategia prevede un approccio incrementale in 4 fasi, passando da un assiste
 ## 🎯 Dettaglio delle Fasi
 
 ### 🏁 Fase 1: Il Cervello Cognitivo & RAG Iniziale (Settimane 1-3)
-*L'obiettivo di questa fase è creare un'interfaccia di conversazione intelligente in grado di consultare i manuali storici senza allucinare sui registri hardware e sulle istruzioni assembly.*
+*L'obiettivo di questa fase è impostare l'architettura a sottomoduli e creare un'interfaccia di conversazione intelligente in grado di consultare i manuali storici senza allucinare sui registri hardware e sulle istruzioni assembly.*
 
-*   **Milestone 1.1: Setup del Vector Database (Qdrant)**
+*   **Milestone 1.1: Integrazione Sottomodulo (Completato)**
+    *   Integrazione di `nousresearch/hermes-agent` all'interno della cartella `vendor/hermes-agent/` come Git Submodule.
+    *   Configurazione della pipeline di caricamento dei prompt e delle skill esterne sul runtime Hermes.
+*   **Milestone 1.2: Setup del Vector Database (Qdrant)**
     *   Configurazione di un'istanza locale o cloud di Qdrant.
     *   Definizione degli schemi dei punti vettoriali (`payload` contenente sorgente del documento, capitolo, indirizzi di memoria coinvolti, chip hardware).
-*   **Milestone 1.2: Pipeline di Ingestione Dati (RAG Layer)**
+*   **Milestone 1.3: Pipeline di Ingestione Dati (RAG Layer)**
     *   Scrittura degli script di ingestione in `rag/ingest/`.
     *   Parsing di testi classici come *Programmer's Reference Guide* e *Mapping the Commodore 64*.
     *   Generazione degli embeddings e caricamento su Qdrant.
-*   **Milestone 1.3: Sviluppo delle prime Skills**
+*   **Milestone 1.4: Sviluppo delle prime Skills**
     *   Creazione di `skills/generate_basic/`: Generatore di listati BASIC V2 sintatticamente corretti.
     *   Creazione di `skills/explain_opcode/`: Assistente interattivo per la spiegazione delle istruzioni del MOS 6502 (indirizzamenti, cicli macchina, flag interessati).
-*   **Risultato di Fase 1**: Una chat specializzata sul C64 che risponde in modo estremamente accurato, fornendo frammenti di codice BASIC ed Assembly pronti all'uso, referenziando fonti storiche reali.
+*   **Risultato di Fase 1**: Una chat specializzata sul C64 che risponde in modo estremamente accurato, fornendo frammenti di codice BASIC ed Assembly pronti all'uso, referenziando fonti storiche reali, basata sul sottomodulo runtime Hermes.
 
 ---
 

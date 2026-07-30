@@ -16,6 +16,36 @@ Invece di un semplice sistema RAG per consultare manuali storici, la C64 Hermes 
 
 ---
 
+## 🛠️ Architettura di Integrazione & Git Submodules
+
+Per garantire la massima pulizia architetturale ed evitare i conflitti di merge derivanti da un fork diretto del repository `nousresearch/hermes-agent`, si è scelto di adottare un'**architettura a plugin / dipendenza esterna**:
+
+*   **Hermes Agent come Framework**: Il framework Hermes-Agent viene trattato come una libreria/runtime esterno e non viene modificato direttamente all'interno della base di codice C64.
+*   **Git Submodule**: Il repository originale di NousResearch è integrato come sottomodulo Git nella cartella `vendor/hermes-agent/`.
+*   **Plugin Architecture**: I nostri agenti, le skill custom, i server MCP e i database vettoriali risiedono interamente nel nostro repository (`c64-hermes-agent`) e vengono caricati dinamicamente o invocati dal runtime Hermes.
+
+### Come Inizializzare il Repository
+
+Per clonare il progetto includendo tutte le dipendenze esterne ed il sottomodulo di Hermes Agent, usa il comando:
+
+```bash
+git clone --recursive https://github.com/alby69/C64-hermes-agent.git
+```
+
+Se hai già clonato il repository senza sottomoduli, puoi inizializzarli in qualsiasi momento eseguendo:
+
+```bash
+git submodule update --init --recursive
+```
+
+Per aggiornare Hermes Agent all'ultima versione disponibile upstream senza rischiare conflitti con le tue personalizzazioni C64:
+
+```bash
+git submodule update --remote --merge
+```
+
+---
+
 ## 🏗️ Architettura Generale
 
 La piattaforma adotta un'architettura monorepo modulare, dove Hermes orchestrerà i vari moduli attraverso un protocollo standardizzato (MCP).
@@ -29,7 +59,7 @@ La piattaforma adotta un'architettura monorepo modulare, dove Hermes orchestrer�
                     ▼
 ┌────────────────────────────────────────┐
 │             Hermes Agent               │
-│     Planning + Memory + Skills         │
+│     (Runtime in vendor/hermes-agent)   │
 └───────────────────┬────────────────────┘
                     │
       ┌─────────────┼─────────────┐
@@ -50,10 +80,13 @@ La piattaforma adotta un'architettura monorepo modulare, dove Hermes orchestrer�
 
 ## 📂 Struttura del Progetto (Monorepo)
 
-Il monorepo è organizzato secondo la seguente struttura logica per dividere chiaramente responsabilità, agenti, competenze e dati:
+Il monorepo è organizzato secondo la seguente struttura logica per dividere chiaramente responsabilità, agenti, competenze, sottomoduli e dati:
 
 ```text
 c64-hermes/
+│
+├── vendor/             # Sottomoduli e dipendenze esterne
+│   └── hermes-agent/   # Sottomodulo Git di nousresearch/hermes-agent
 │
 ├── agents/             # Definizione e prompt degli agenti specializzati
 ├── skills/             # Competenze riutilizzabili fornite agli agenti
