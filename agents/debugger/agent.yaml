@@ -1,0 +1,9 @@
+name: "debugger"
+description: "C64 Debugger Agent managing execution state, memory, registers, and crash dump analysis"
+version: "1.0.0"
+capabilities:
+  - "attach"
+  - "set_breakpoint"
+  - "step"
+  - "read_memory"
+  - "crash_analyze"

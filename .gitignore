@@ -1,0 +1,17 @@
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local memory databases and logs
+*.db
+*.log
+temp_out.prg
+temp_screen.png
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/

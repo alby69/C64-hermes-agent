@@ -1,0 +1,6 @@
+name: "scraper"
+description: "Knowledge Acquisition Agent crawling and synchronizing retrocomputing sources"
+version: "1.0.0"
+capabilities:
+  - "crawl"
+  - "sync_to_kb"

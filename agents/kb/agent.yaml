@@ -1,0 +1,7 @@
+name: "kb"
+description: "C64 Knowledge Base Agent querying Qdrant/SQLite semantic vector stores and FTS indices"
+version: "1.0.0"
+capabilities:
+  - "search_docs"
+  - "retrieve_mapping"
+  - "query_knowledge_graph"

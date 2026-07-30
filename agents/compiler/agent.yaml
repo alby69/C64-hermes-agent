@@ -1,0 +1,7 @@
+name: "compiler"
+description: "Compiler Agent managing code compilation and build automation for C64PY, ACME, and KickAssembler"
+version: "1.0.0"
+capabilities:
+  - "compile_c64py"
+  - "assemble_6502"
+  - "build_project"

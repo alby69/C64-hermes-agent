@@ -1,0 +1,7 @@
+name: "tutorial"
+description: "Tutorial & Educational Agent providing template games and step-by-step guidance"
+version: "1.0.0"
+capabilities:
+  - "list_chapters"
+  - "show_chapter"
+  - "get_solution"

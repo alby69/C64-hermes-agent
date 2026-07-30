@@ -1,0 +1,8 @@
+name: "c64_llm"
+description: "Project Orchestrator & Cognitive Brain, delegating tasks to specialized agents"
+version: "1.0.0"
+capabilities:
+  - "orchestration"
+  - "research"
+  - "code_generation"
+  - "validation"

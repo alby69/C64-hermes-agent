@@ -1,0 +1,7 @@
+name: "geckos"
+description: "OS Agent developing multitasking applications and processes on GeckOS-NG"
+version: "1.0.0"
+capabilities:
+  - "build_os"
+  - "deploy_os"
+  - "manage_processes"
