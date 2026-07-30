@@ -90,7 +90,7 @@ class C64LLMServer:
             if lang == "BASIC":
                 return {"status": "success", "code": "10 PRINT \"HELLO C64\"\n20 GOTO 10"}
             else:
-                return {"status": "success", "code": "LDA #$01\nSTA $D020\nRTS"}
+                return {"status": "success", "code": "* = $c000\nLDA #$01\nSTA $D020\nRTS"}
         elif name == "explain_code":
             return {"status": "success", "explanation": "This code initializes registers or variables."}
         elif name == "optimize_code":
