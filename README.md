@@ -1,0 +1,129 @@
+# C64 Hermes Intelligence Platform
+
+Benvenuto nella **C64 Hermes Intelligence Platform**, l'evoluzione cognitiva del progetto *C64-Intelligence-SDK*.
+
+Questa piattaforma non si limita a fungere da semplice assistente o chatbot sul retrocomputing, ma si propone come un vero e proprio **agente intelligente autonomo** specializzato in Commodore 64, programmazione BASIC V2, linguaggio Assembly MOS 6502 e architettura hardware retrocomputing (VIC-II, SID, CIA). Sfruttando le capacità avanzate di ragionamento, pianificazione e tool-use di **NousResearch Hermes Agent**, la piattaforma è in grado di progettare, scrivere, testare (tramite emulatori), documentare e correggere codice per C64 in un ciclo chiuso di feedback continuo.
+
+---
+
+## 🌌 La Visione
+
+Invece di un semplice sistema RAG per consultare manuali storici, la C64 Hermes Intelligence Platform integra:
+- **Un motore cognitivo (Hermes Agent)** con memoria a breve e lungo termine.
+- **Agenti Specializzati (Multi-Agent System)** dedicati a compiti verticali (BASIC, ASM, Hardware, Reverse Engineering, Visione).
+- **Integrazione MCP (Model Context Protocol)** per controllare emulatori (VICE), assemblatori (KickAssembler, ACME) e strumenti di analisi.
+- **Un ciclo di feedback closed-loop**: Scrittura codice ➔ Compilazione ➔ Esecuzione su emulatore ➔ Screenshot & Analisi visiva ➔ Correzione automatica degli errori.
+
+---
+
+## 🏗️ Architettura Generale
+
+La piattaforma adotta un'architettura monorepo modulare, dove Hermes orchestrerà i vari moduli attraverso un protocollo standardizzato (MCP).
+
+```text
+┌────────────────────────────────────────┐
+│               Frontend                 │
+│      Web UI / CLI / VSCode Plugin      │
+└───────────────────┬────────────────────┘
+                    │
+                    ▼
+┌────────────────────────────────────────┐
+│             Hermes Agent               │
+│     Planning + Memory + Skills         │
+└───────────────────┬────────────────────┘
+                    │
+      ┌─────────────┼─────────────┐
+      ▼             ▼             ▼
+┌──────────┐   ┌─────────┐   ┌───────────┐
+│   RAG    │   │   MCP   │   │  Memory   │
+└────┬─────┘   └───┬─────┘   └─────┬─────┘
+     │             │               │
+     ▼             ▼               ▼
+  Qdrant      Tool Servers      SQLite
+               - Python
+               - VICE
+               - KickAssembler
+               - Docs
+```
+
+---
+
+## 📂 Struttura del Progetto (Monorepo)
+
+Il monorepo è organizzato secondo la seguente struttura logica per dividere chiaramente responsabilità, agenti, competenze e dati:
+
+```text
+c64-hermes/
+│
+├── agents/             # Definizione e prompt degli agenti specializzati
+├── skills/             # Competenze riutilizzabili fornite agli agenti
+├── knowledge/          # Manuali, guide, sorgenti storici (Raw data)
+├── rag/                # Pipeline di ingestione, embedding e recupero dati
+├── mcp/                # Server Model Context Protocol (VICE, Assembler, ecc.)
+├── tools/              # Tooling locale (compilatori, emulatori binari, exomizer)
+├── memory/             # Database per la memoria a breve e lungo termine
+├── workflows/          # Orchestrazione di pipeline di generazione e test automatico
+├── emulator/           # Script di controllo ed esecuzione degli emulatori
+├── docs/               # Documentazione di sistema e manuali generati
+├── tests/              # Suite di test della piattaforma e del codice generato
+└── ui/                 # Interfacce utente (CLI, Web dashboard)
+```
+
+---
+
+## 🤖 I Componenti Principali
+
+### 1. Livello Agenti (`agents/`)
+La piattaforma non si affida a un singolo modello generico, ma a un team di specialisti coordinati:
+*   **Project Orchestrator**: Gestisce gli obiettivi utente di alto livello, scompone i task e delega il lavoro agli agenti adatti.
+*   **BASIC Expert**: Specializzato in BASIC V2, Simon's Basic e moduli di estensione.
+*   **6502 Expert**: Specializzato in codice macchina MOS 6502, cicli macchina, ottimizzazione delle routine e tabelle di look-up.
+*   **Hardware Expert**: Conosce i registri di I/O, i timing del VIC-II, la sintesi sonora del SID e la gestione degli interrupt tramite CIA.
+*   **Reverse Engineer**: Specializzato nell'analisi di file `.PRG`, disassemblaggio, mappe di memoria e cracking etico.
+*   **Visual Debugger**: Agente basato su Vision-LLM per analizzare gli screenshot inviati dall'emulatore e diagnosticare bug visivi o crash.
+*   **Documentation Writer**: Genera manuali utente, guide di riferimento in formato markdown o PDF per i progetti creati.
+
+### 2. Livello Skills (`skills/`)
+Le skills sono routine o moduli riutilizzabili richiamabili dagli agenti per eseguire operazioni specifiche, ad esempio:
+*   `generate_basic`: Generazione di codice BASIC sintatticamente corretto.
+*   `optimize_6502`: Ottimizzazione di istruzioni Assembly (es. riduzione dell'uso di cicli di clock).
+*   `create_sprite`: Progettazione e codifica binaria di sprite grafici.
+*   `build_irq`: Generazione del codice per la deviazione dei vettori di interrupt della CPU.
+*   `disassemble_prg`: Trasformazione di codice binario compilato in listati assembly leggibili.
+
+### 3. Knowledge Base & RAG (`knowledge/` & `rag/`)
+Per evitare allucinazioni su un dominio storico specifico, la Knowledge Base memorizza in un database vettoriale (es. **Qdrant**) tutta la documentazione classica:
+*   *Commodore 64 Programmer's Reference Guide*
+*   *Mapping the Commodore 64*
+*   Articoli di riviste storiche (*Compute's Gazette, Transactor, Commodore Magazine*)
+*   Esempi di codice sorgente di giochi classici e listati di riviste.
+
+### 4. MCP Servers (`mcp/`)
+I server MCP consentono a Hermes di interagire fisicamente con il computer ospite e gli strumenti di emulazione:
+*   **MCP VICE**: Consente ad Hermes di lanciare l'emulatore `x64sc`, caricare file `.PRG` o `.D64`, simulare la pressione dei tasti, eseguire un reset ed estrarre screenshot.
+*   **MCP KickAssembler / ACME**: Automatizza la compilazione dei file sorgenti Assembly producendo binari ed etichette di debug.
+*   **MCP Disassembler**: Consente l'interfacciamento con tool come `da65` o disassemblatori custom per estrarre la logica da file binari.
+
+---
+
+## 🔄 Il Flusso di Lavoro Autonomo (Killer Feature)
+
+Il vero potenziale di questa architettura risiede nel **loop chiuso di auto-correzione**:
+
+1. **Richiesta**: L'utente richiede un effetto grafico, ad esempio: *"Crea una demo con uno sprite che si muove lungo lo schermo usando il raster interrupt"*.
+2. **Generazione**: Il *6502 Expert* e l'*Hardware Expert* collaborano, interrogano la KB tramite il RAG per i registri esatti del VIC-II (`$D011`, `$D012`, `$D015`, ecc.) e scrivono il sorgente in KickAssembler.
+3. **Compilazione**: L'agente chiama il tool `KickAssembler` tramite l'MCP. Se ci sono errori di sintassi, Hermes analizza i log di errore e corregge il codice finché non compila con successo.
+4. **Esecuzione**: Il file `.PRG` viene caricato nell'emulatore VICE (`x64sc`) tramite l'MCP VICE.
+5. **Verifica Visiva**: L'emulatore cattura uno screenshot dopo un tempo stabilito. Il *Visual Debugger* analizza l'immagine:
+   - *Lo sprite si vede?*
+   - *I raster bar sono stabili o tremano?*
+   - *Ci sono crash o schermate nere?*
+6. **Correzione / Memorizzazione**:
+   - Se il risultato è errato, l'agente riceve il feedback visivo, modifica il codice e ripete il ciclo.
+   - Se il risultato è corretto, la soluzione (sorgente + screenshot + parametri) viene archiviata nella **Memoria a lungo termine** per essere riutilizzata all'istante nei compiti futuri.
+
+---
+
+## 🚀 Prossimi Passi
+
+Fai riferimento al file [ROADMAP.md](ROADMAP.md) per scoprire nel dettaglio il piano di implementazione suddiviso in fasi temporali, dalla chat specializzata con RAG fino all'automazione completa multi-agente con loop di feedback visivo.
