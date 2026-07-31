@@ -1,0 +1,510 @@
+{
+  "reference_docs": [
+    {
+      "id": "sid_c555765c0daa51d1",
+      "payload": {
+        "source": "knowledge/sid/registers.md",
+        "title": "SID Sound Interface Device Reference Guide",
+        "content": "The MOS 6581/8580 (SID) provides 3 independent hardware sound channels (voices), each with customizable ADSR envelopes, resonant filters, multi-wave generators, and ring modulation.",
+        "topic": "sid",
+        "registers": []
+      }
+    },
+    {
+      "id": "sid_ae9059cf5bfa8b62",
+      "payload": {
+        "source": "knowledge/sid/registers.md",
+        "title": "Voice Registers ($D400 - $D41C)",
+        "content": "Each voice utilizes 7 registers to define frequency, pulse width, control flags, and ADSR:",
+        "topic": "sid",
+        "registers": [
+          "$D41C",
+          "$D400"
+        ]
+      }
+    },
+    {
+      "id": "sid_7cd85afc4df27964",
+      "payload": {
+        "source": "knowledge/sid/registers.md",
+        "title": "Voice 1",
+        "content": "- **$D400**: Frequency Low Byte\n- **$D401**: Frequency High Byte\n- **$D402**: Pulse Width Low Byte\n- **$D403**: Pulse Width High Byte\n- **$D404**: Control Register (Gate, Sync, Ring Mod, Test, Tri, Saw, Pulse, Noise)\n- **$D405**: Attack/Decay rates\n- **$D406**: Sustain/Release rates",
+        "topic": "sid",
+        "registers": [
+          "$D402",
+          "$D405",
+          "$D401",
+          "$D400",
+          "$D406",
+          "$D403",
+          "$D404"
+        ]
+      }
+    },
+    {
+      "id": "sid_fd5fa9747c051c37",
+      "payload": {
+        "source": "knowledge/sid/registers.md",
+        "title": "Voice 2",
+        "content": "- **$D407**: Frequency Low Byte\n- **$D408**: Frequency High Byte\n- **$D409**: Pulse Width Low Byte\n- **$D40A**: Pulse Width High Byte\n- **$D40B**: Control Register\n- **$D40C**: Attack/Decay rates\n- **$D40D**: Sustain/Release rates",
+        "topic": "sid",
+        "registers": [
+          "$D407",
+          "$D408",
+          "$D409",
+          "$D40A",
+          "$D40C",
+          "$D40B",
+          "$D40D"
+        ]
+      }
+    },
+    {
+      "id": "sid_b63cd0fd6d935f4f",
+      "payload": {
+        "source": "knowledge/sid/registers.md",
+        "title": "Voice 3",
+        "content": "- **$D40E**: Frequency Low Byte\n- **$D40F**: Frequency High Byte\n- **$D410**: Pulse Width Low Byte\n- **$D411**: Pulse Width High Byte\n- **$D412**: Control Register\n- **$D413**: Attack/Decay rates\n- **$D414**: Sustain/Release rates",
+        "topic": "sid",
+        "registers": [
+          "$D410",
+          "$D40F",
+          "$D411",
+          "$D414",
+          "$D412",
+          "$D40E",
+          "$D413"
+        ]
+      }
+    },
+    {
+      "id": "sid_b5c7de6462eeea46",
+      "payload": {
+        "source": "knowledge/sid/registers.md",
+        "title": "Filter & Volume Controls",
+        "content": "- **$D415**: Filter Cutoff Frequency Low\n- **$D416**: Filter Cutoff Frequency High\n- **$D417**: Resonance and Filter Routing\n- **$D418**: Volume & Filter Mode Select (Low-pass, Band-pass, High-pass, Volume 0-15)",
+        "topic": "sid",
+        "registers": [
+          "$D415",
+          "$D417",
+          "$D416",
+          "$D418"
+        ]
+      }
+    },
+    {
+      "id": "sid_5baeacf44d589c4d",
+      "payload": {
+        "source": "knowledge/sid/registers.md",
+        "title": "Basic ADSR Envelope Settings",
+        "content": "- **Attack (A)**: Time taken to reach peak volume.\n- **Decay (D)**: Time taken to drop from peak to sustain level.\n- **Sustain (S)**: Constant volume level after decay.\n- **Release (R)**: Time taken to drop to silence after gate is cleared.\n- **Gate bit**: Control register bit 0. Set to 1 to trigger/play note; set to 0 to release note.",
+        "topic": "sid",
+        "registers": []
+      }
+    },
+    {
+      "id": "examples_6e6615b962d4b3d2",
+      "payload": {
+        "source": "knowledge/examples/code_snippets.md",
+        "title": "Searchable Commodore 64 Code Snippets & Patterns",
+        "content": "This collection contains standard assembly templates for common graphical and system effects on the Commodore 64.",
+        "topic": "examples",
+        "registers": []
+      }
+    },
+    {
+      "id": "examples_3981c6601df37746",
+      "payload": {
+        "source": "knowledge/examples/code_snippets.md",
+        "title": "1. Border and Background Color Flash",
+        "content": "Flashes the border color of the screen.\n```assembly\n* = $c000\nloop:\n    inc $d020   ; Increment border color\n    lda $dc01   ; Read keyboard row\n    cmp #$ff    ; Check if keys are pressed\n    beq loop    ; Repeat indefinitely\n    rts\n```",
+        "topic": "examples",
+        "registers": [
+          "$d020",
+          "$dc01",
+          "$c000"
+        ]
+      }
+    },
+    {
+      "id": "examples_5bfeb60cb44ee9b8",
+      "payload": {
+        "source": "knowledge/examples/code_snippets.md",
+        "title": "2. Dynamic Sprite Setup",
+        "content": "Initializes sprite 0 at the center of the screen with visual data.\n```assembly\n* = $c000\n    ; 1. Set sprite pointer for Sprite 0\n    ; Default screen base is $0400, sprite pointer is at $07F8\n    lda #$20        ; Point Sprite 0 data to $0800 ($20 * 64 = $0800)\n    sta $07f8\n\n    ; 2. Initialize sprite shape data\n    ldx #0\nclear_sprite:\n    lda #$ff        ; Solid block\n    sta $0800,x\n    inx\n    cpx #63\n    bne clear_sprite\n\n    ; 3. Enable Sprite 0 and set coordinates\n    lda #$01\n    sta $d015        ; Enable Sprite 0\n\n    lda #150\n    sta $d000        ; Sprite 0 X position\n    sta $d001        ; Sprite 0 Y position\n\n    lda #5\n    sta $d027        ; Sprite 0 color to green\n    rts\n```",
+        "topic": "examples",
+        "registers": [
+          "$d001",
+          "$c000",
+          "$07f8",
+          "$d015",
+          "$d000",
+          "$07F8",
+          "$d027",
+          "$0800",
+          "$0400"
+        ]
+      }
+    },
+    {
+      "id": "examples_35bbeb53d2c61659",
+      "payload": {
+        "source": "knowledge/examples/code_snippets.md",
+        "title": "3. High Performance Raster Interrupt Loop",
+        "content": "A standard raster line IRQ setup to swap border colors and execute clean screen transitions.\n```assembly\n* = $c000\n    sei             ; Disable interrupts\n\n    ; Turn off CIA Timer interrupts so VIC raster interrupt can run exclusively\n    lda #$7f\n    sta $dc0d\n    sta $dd0d\n\n    ; Setup VIC raster interrupt\n    lda #$01\n    sta $d01a        ; Enable raster interrupt mask\n\n    ; Set target raster line\n    lda #120\n    sta $d012        ; Target line = 120\n    lda $d011\n    and #$7f         ; Clear most significant bit of target line\n    sta $d011\n\n    ; Redirect IRQ vector\n    lda #<irq_handler\n    sta $0314\n    lda #>irq_handler\n    sta $0315\n\n    cli             ; Enable interrupts\n    rts             ; Return to BASIC\n\nirq_handler:\n    ; Acknowledge raster interrupt\n    lda #$01\n    sta $d019\n\n    ; Swap border color to green, wait, then back to blue\n    lda #$05\n    sta $d020\n    ldx #20\ndelay:\n    dex\n    bne delay\n    lda #$06\n    sta $d020\n\n    ; Finalize interrupt handling\n    jmp $ea31       ; Jump to standard KERNAL interrupt exit\n```",
+        "topic": "examples",
+        "registers": [
+          "$d019",
+          "$ea31",
+          "$c000",
+          "$d011",
+          "$d020",
+          "$d012",
+          "$0315",
+          "$dc0d",
+          "$0314",
+          "$dd0d",
+          "$d01a"
+        ]
+      }
+    },
+    {
+      "id": "cia_50c69b4099821139",
+      "payload": {
+        "source": "knowledge/cia/registers.md",
+        "title": "CIA Complex Interface Adapters Reference Guide",
+        "content": "The Commodore 64 uses two MOS 6526 Complex Interface Adapter (CIA) chips for keyboard scanning, joysticks, timers, hardware interrupts, and serial communication.",
+        "topic": "cia",
+        "registers": []
+      }
+    },
+    {
+      "id": "cia_304a8f3fa1b16450",
+      "payload": {
+        "source": "knowledge/cia/registers.md",
+        "title": "CIA 1 ($DC00 - $DC0F)",
+        "content": "Controls Keyboard scanning, Joysticks, and Timer A/B interrupts for BASIC/KERNAL system execution.\n\n- **$DC00** (56320): Keyboard matrix columns scan / Joystick Port 2 data.\n- **$DC01** (56321): Keyboard matrix rows scan / Joystick Port 1 data.\n- **$DC02**: Data Direction Register Port A.\n- **$DC03**: Data Direction Register Port B.\n- **$DC04 / $DC05**: Timer A Latch Low/High.\n- **$DC06 / $DC07**: Timer B Latch Low/High.\n- **$DC0D** (56333): Interrupt Control Register (Read to clear IRQs, write to enable Timer A/B interrupts).\n- **$DC0E / $DC0F**: Timer A / Timer B Control Register (Start/stop timer, configure mode).",
+        "topic": "cia",
+        "registers": [
+          "$DC0E",
+          "$DC03",
+          "$DC0D",
+          "$DC06",
+          "$DC04",
+          "$DC01",
+          "$DC02",
+          "$DC0F",
+          "$DC07",
+          "$DC00",
+          "$DC05"
+        ]
+      }
+    },
+    {
+      "id": "cia_583d5903e386ba50",
+      "payload": {
+        "source": "knowledge/cia/registers.md",
+        "title": "CIA 2 ($DD00 - $DD0F)",
+        "content": "Controls VIC-II video bank selection, serial bus (IEC) communications, and User Port I/O.\n\n- **$DD00** (56576): IEC lines and VIC-II Memory Bank Selection:\n  - Bits 0-1 set VIC-II Bank:\n    - `%11` (3): Bank 0 ($0000-$3FFF)\n    - `%10` (2): Bank 1 ($4000-$7FFF)\n    - `%01` (1): Bank 2 ($8000-$BFFF)\n    - `%00` (0): Bank 3 ($C000-$FFFF)\n- **$DD0D**: Interrupt Control Register (CIA 2 generates non-maskable interrupts / NMI).",
+        "topic": "cia",
+        "registers": [
+          "$DD0F",
+          "$C000",
+          "$BFFF",
+          "$8000",
+          "$3FFF",
+          "$0000",
+          "$DD00",
+          "$FFFF",
+          "$7FFF",
+          "$4000",
+          "$DD0D"
+        ]
+      }
+    },
+    {
+      "id": "cia_8e88c50aa1282570",
+      "payload": {
+        "source": "knowledge/cia/registers.md",
+        "title": "Joystick Port 2 Data Byte Reading",
+        "content": "Read location `$DC00` to get joystick status:\n- Bit 0: Up (0 = pressed, 1 = released)\n- Bit 1: Down\n- Bit 2: Left\n- Bit 3: Right\n- Bit 4: Fire button",
+        "topic": "cia",
+        "registers": [
+          "$DC00"
+        ]
+      }
+    },
+    {
+      "id": "mos6502_f75b90433e378d7f",
+      "payload": {
+        "source": "knowledge/mos6502/opcodes.md",
+        "title": "MOS 6502 Assembly Opcodes Reference Guide",
+        "content": "This guide describes the registers, addressing modes, and core instructions for the MOS 6502 microprocessor used in the Commodore 64.",
+        "topic": "mos6502",
+        "registers": []
+      }
+    },
+    {
+      "id": "mos6502_6b193ea831e2edb4",
+      "payload": {
+        "source": "knowledge/mos6502/opcodes.md",
+        "title": "Registers",
+        "content": "The MOS 6502 CPU contains 6 internal registers:\n- **Accumulator (A)**: 8-bit primary register for arithmetic and logical operations.\n- **X Index Register (X)**: 8-bit index register, often used for loops and memory indexing.\n- **Y Index Register (Y)**: 8-bit index register, similar to X.\n- **Program Counter (PC)**: 16-bit register holding the address of the next instruction to execute.\n- **Stack Pointer (SP)**: 8-bit register pointing to the stack page ($0100 - $01FF).\n- **Status Register (SR)**: 8-bit register containing status flags:\n  - **Negative (N)**: Bit 7. Set if result is negative.\n  - **Overflow (V)**: Bit 6. Set if signed overflow occurs.\n  - **Break (B)**: Bit 4. Set when BRK is executed.\n  - **Decimal (D)**: Bit 3. Set decimal mode (BCD).\n  - **Interrupt Disable (I)**: Bit 2. Disables maskable interrupts.\n  - **Zero (Z)**: Bit 1. Set if result is zero.\n  - **Carry (C)**: Bit 0. Set if carry occurs.",
+        "topic": "mos6502",
+        "registers": [
+          "$01FF",
+          "$0100"
+        ]
+      }
+    },
+    {
+      "id": "mos6502_2db335013096c31d",
+      "payload": {
+        "source": "knowledge/mos6502/opcodes.md",
+        "title": "Addressing Modes",
+        "content": "- **Immediate**: `#$val` (e.g., `LDA #$01` - loads value $01 into A).\n- **Absolute**: `$addr` (e.g., `STA $D020` - stores accumulator into absolute memory $D020).\n- **Zero Page**: `$zp` (e.g., `LDA $02` - faster access to address in page $00).\n- **Implied**: No arguments (e.g., `INX` - increments X register).\n- **Indirect Indexed**: `($zp),Y` (e.g., `LDA ($FB),Y` - indirect access via pointer at $FB indexed by Y).",
+        "topic": "mos6502",
+        "registers": [
+          "$D020"
+        ]
+      }
+    },
+    {
+      "id": "mos6502_e3b81399a416bc14",
+      "payload": {
+        "source": "knowledge/mos6502/opcodes.md",
+        "title": "Core Instructions",
+        "content": "| Mnemonic | Description | Opcode | Bytes | Cycles | Flags Affected |\n|----------|-------------|--------|-------|--------|----------------|\n| **LDA** | Load Accumulator | $A9 | 2 | 2 | N, Z |\n| **STA** | Store Accumulator | $85 | 2 | 3 | None |\n| **LDX** | Load X Register | $A2 | 2 | 2 | N, Z |\n| **STX** | Store X Register | $86 | 2 | 3 | None |\n| **LDY** | Load Y Register | $A0 | 2 | 2 | N, Z |\n| **STY** | Store Y Register | $84 | 2 | 3 | None |\n| **INX** | Increment X Register | $E8 | 1 | 2 | N, Z |\n| **DEX** | Decrement X Register | $CA | 1 | 2 | N, Z |\n| **INY** | Increment Y Register | $C8 | 1 | 2 | N, Z |\n| **DEY** | Decrement Y Register | $88 | 1 | 2 | N, Z |\n| **CMP** | Compare Accumulator | $C9 | 2 | 2 | N, Z, C |\n| **BEQ** | Branch if Equal (Z=1) | $F0 | 2 | 2-4 | None |\n| **BNE** | Branch if Not Equal (Z=0) | $D0 | 2 | 2-4 | None |\n| **JMP** | Jump to Address | $4C | 3 | 3 | None |\n| **JSR** | Jump to Subroutine | $20 | 3 | 6 | None |\n| **RTS** | Return from Subroutine | $60 | 1 | 6 | None |\n| **RTI** | Return from Interrupt | $40 | 1 | 6 | All |",
+        "topic": "mos6502",
+        "registers": []
+      }
+    },
+    {
+      "id": "kernal_827c01a16e263f75",
+      "payload": {
+        "source": "knowledge/kernal/routines.md",
+        "title": "KERNAL Standard Operating System Routines Guide",
+        "content": "The C64 KERNAL is standard system software stored in ROM ($E000 - $FFFF). It exposes standardized routines at the jump table ($FF81 - $FFF6) allowing software to perform operations safely without direct hardware dependence.",
+        "topic": "kernal",
+        "registers": [
+          "$FFFF",
+          "$FFF6",
+          "$FF81",
+          "$E000"
+        ]
+      }
+    },
+    {
+      "id": "kernal_3b50153bb69c061c",
+      "payload": {
+        "source": "knowledge/kernal/routines.md",
+        "title": "Most Useful KERNAL Routines",
+        "content": "",
+        "topic": "kernal",
+        "registers": []
+      }
+    },
+    {
+      "id": "kernal_8eb850d13d7d66e6",
+      "payload": {
+        "source": "knowledge/kernal/routines.md",
+        "title": "**$FFD2 - CHROUT (Write Character)**",
+        "content": "- **Inputs**: Accumulator (A) = PETSCII character to print.\n- **Description**: Outputs character to current channel (screen, file, printer).\n- **Assembly**:\n```assembly\nLDA #$41   ; character 'A'\nJSR $FFD2  ; Print character\n```",
+        "topic": "kernal",
+        "registers": [
+          "$FFD2"
+        ]
+      }
+    },
+    {
+      "id": "kernal_00af406663a755cd",
+      "payload": {
+        "source": "knowledge/kernal/routines.md",
+        "title": "**$FFE4 - GETIN (Read Keystroke)**",
+        "content": "- **Inputs**: None.\n- **Outputs**: Accumulator (A) = PETSCII character from keyboard buffer (0 if buffer empty).\n- **Assembly**:\n```assembly\nwait_key:\n    JSR $FFE4\n    BEQ wait_key  ; loop until key pressed\n```",
+        "topic": "kernal",
+        "registers": [
+          "$FFE4"
+        ]
+      }
+    },
+    {
+      "id": "kernal_5b8010dacd6c3ba4",
+      "payload": {
+        "source": "knowledge/kernal/routines.md",
+        "title": "**$FFF0 - PLOT (Read or Write Cursor Position)**",
+        "content": "- **Inputs**: Carry flag (0 = set cursor position, 1 = read cursor position).\n  - X register = target row (0-24).\n  - Y register = target column (0-39).\n- **Assembly**:\n```assembly\nCLC\nLDX #12    ; Middle row\nLDY #20    ; Middle column\nJSR $FFF0  ; Set cursor position\n```",
+        "topic": "kernal",
+        "registers": [
+          "$FFF0"
+        ]
+      }
+    },
+    {
+      "id": "kernal_3c22182b3d0aae7e",
+      "payload": {
+        "source": "knowledge/kernal/routines.md",
+        "title": "**$FFC0 - OPEN (Open Logical File)**",
+        "content": "- **Description**: Establishes link between logical file number, device, and secondary address (requires `SETLFS` at `$FFBA` and `SETNAM` at `$FFBD` first).",
+        "topic": "kernal",
+        "registers": [
+          "$FFBA",
+          "$FFBD",
+          "$FFC0"
+        ]
+      }
+    },
+    {
+      "id": "kernal_72315c7897966c58",
+      "payload": {
+        "source": "knowledge/kernal/routines.md",
+        "title": "**$FFC9 - CHKOUT (Set Output Channel)**",
+        "content": "- **Description**: Directs subsequent `CHROUT` output to the opened file/device instead of the screen.",
+        "topic": "kernal",
+        "registers": [
+          "$FFC9"
+        ]
+      }
+    },
+    {
+      "id": "kernal_466ed35bbac0f16a",
+      "payload": {
+        "source": "knowledge/kernal/routines.md",
+        "title": "**$FFCC - CLRCHN (Clear Channel Settings)**",
+        "content": "- **Description**: Resets I/O channels to default screen output and keyboard input.",
+        "topic": "kernal",
+        "registers": [
+          "$FFCC"
+        ]
+      }
+    },
+    {
+      "id": "basic_v2_78a5340145c519e0",
+      "payload": {
+        "source": "knowledge/basic_v2/reference.md",
+        "title": "Commodore 64 BASIC V2 Reference Guide",
+        "content": "The Commodore 64 features an on-board BASIC V2 interpreter stored in ROM. This guide lists core commands, variables, and error message definitions.",
+        "topic": "basic_v2",
+        "registers": []
+      }
+    },
+    {
+      "id": "basic_v2_c9f188479f131949",
+      "payload": {
+        "source": "knowledge/basic_v2/reference.md",
+        "title": "Key BASIC V2 Commands",
+        "content": "- **PRINT**: Outputs text or values to the screen. (Abbreviation: `?`)\n  - *Example*: `10 PRINT \"HELLO WORLD\"`\n- **GOTO**: Jumps execution to a specified line number.\n  - *Example*: `20 GOTO 10`\n- **IF...THEN**: Conditional statement.\n  - *Example*: `30 IF X = 5 THEN GOTO 50`\n- **FOR...NEXT**: Loop control structure.\n  - *Example*: `40 FOR I = 1 TO 10: PRINT I: NEXT I`\n- **DIM**: Declares dimensions for arrays.\n  - *Example*: `50 DIM A(10, 10)`\n- **INPUT**: Prompts user for keyboard input.\n  - *Example*: `60 INPUT \"ENTER NAME\"; N$`\n- **GET**: Reads a single keystroke without waiting.\n  - *Example*: `70 GET K$: IF K$ = \"\" THEN 70`\n- **PEEK**: Returns the byte value stored at a specified memory address.\n  - *Example*: `80 V = PEEK(53280)` (reads border color)\n- **POKE**: Writes a byte value into a specified memory address.\n  - *Example*: `90 POKE 53280, 1` (sets border color to white)\n- **SYS**: Executes a machine language program at a given memory address.\n  - *Example*: `100 SYS 49152` (starts assembly program at $C000)\n- **RUN**: Clears variables and starts BASIC program execution.\n- **LIST**: Displays all or part of the currently loaded BASIC program.\n- **NEW**: Erases the currently loaded BASIC program and variables.",
+        "topic": "basic_v2",
+        "registers": [
+          "$C000"
+        ]
+      }
+    },
+    {
+      "id": "basic_v2_4c50025a09562522",
+      "payload": {
+        "source": "knowledge/basic_v2/reference.md",
+        "title": "Memory Organization & Tokenization",
+        "content": "BASIC memory starts at `$0801` (2049) by default. Each line has:\n- 2 bytes pointing to the next line address.\n- 2 bytes representing the line number.\n- Stream of tokenized bytes (keywords are converted to 1-byte tokens, e.g., `PRINT` is tokenized as `$99`).\n- A null terminator byte `$00`.",
+        "topic": "basic_v2",
+        "registers": [
+          "$0801"
+        ]
+      }
+    },
+    {
+      "id": "basic_v2_e5db10c7d261cc7a",
+      "payload": {
+        "source": "knowledge/basic_v2/reference.md",
+        "title": "Common Error Messages",
+        "content": "- **?SYNTAX ERROR**: The interpreter encountered unrecognized syntax or commands.\n- **?OUT OF MEMORY**: No free memory remains for variables or programs.\n- **?ILLEGAL QUANTITY**: Parameter out of acceptable range (e.g., `POKE 53280, 256` or negative parameters).\n- **?REDO FROM START**: Bad data type provided to an numeric `INPUT` prompt.",
+        "topic": "basic_v2",
+        "registers": []
+      }
+    },
+    {
+      "id": "vicii_a6e2343931300f61",
+      "payload": {
+        "source": "knowledge/vicii/registers.md",
+        "title": "VIC-II Video Controller Chip Reference Guide",
+        "content": "The MOS 6567/6569 (VIC-II) controls all video modes, screen layout, borders, sprites, and raster line synchronizations in the Commodore 64.",
+        "topic": "vicii",
+        "registers": []
+      }
+    },
+    {
+      "id": "vicii_28a7d22a54c1fbe5",
+      "payload": {
+        "source": "knowledge/vicii/registers.md",
+        "title": "Core Registers ($D000 - $D02E)",
+        "content": "| Register | Hex | Description |\n|----------|-----|-------------|\n| **$D000** | 53248 | Sprite 0 X Coordinate |\n| **$D001** | 53249 | Sprite 0 Y Coordinate |\n| **$D010** | 53264 | Most Significant Bit of Sprite 0-7 X Coordinates |\n| **$D011** | 53265 | Screen Control Register 1 (Raster Bit 8, Screen blank, 25-row mode) |\n| **$D012** | 53266 | Raster Register (Current raster line / target for interrupt) |\n| **$D015** | 53269 | Sprite Enable Register (Bits 0-7 enable sprites 0-7) |\n| **$D016** | 53270 | Screen Control Register 2 (Multi-color, 40-column mode, horizontal scroll) |\n| **$D018** | 53272 | Memory Pointers (Character/Screen Memory matrix setup) |\n| **$D019** | 53273 | VIC Interrupt Flag Register (Acknowledge interrupts by writing $01) |\n| **$D01A** | 53274 | VIC Interrupt Mask Register (Enable raster interrupts by setting bit 0) |\n| **$D01C** | 53276 | Sprite Multi-color Select |\n| **$D01E** | 53278 | Sprite-to-background Collision Flag Register |\n| **$D01F** | 53279 | Sprite-to-sprite Collision Flag Register |\n| **$D020** | 53280 | Border Color Register |\n| **$D021** | 53281 | Background Color 0 Register |",
+        "topic": "vicii",
+        "registers": [
+          "$D018",
+          "$D000",
+          "$D012",
+          "$D01C",
+          "$D020",
+          "$D015",
+          "$D016",
+          "$D021",
+          "$D01F",
+          "$D001",
+          "$D02E",
+          "$D010",
+          "$D011",
+          "$D01A",
+          "$D019",
+          "$D01E"
+        ]
+      }
+    },
+    {
+      "id": "vicii_f7c8930ffe568b38",
+      "payload": {
+        "source": "knowledge/vicii/registers.md",
+        "title": "Memory Mapping Defaults",
+        "content": "- **Screen Memory**: Default is `$0400 - $07E7` (1024 - 2023 decimal, 1000 bytes matrix).\n- **Color RAM**: Always mapped at `$D800 - $DBE7` (55296 - 56295 decimal).\n- **Sprite Pointers**: Screen RAM base + `$03F8` to `$03FF` (default is `$07F8 - $07FF`).\n- **VIC-II Access limits**: Can address only 16KB of memory at a time (Bank 0: $0000-$3FFF, Bank 1: $4000-$7FFF, Bank 2: $8000-$BFFF, Bank 3: $C000-$FFFF).",
+        "topic": "vicii",
+        "registers": [
+          "$C000",
+          "$DBE7",
+          "$BFFF",
+          "$8000",
+          "$03FF",
+          "$3FFF",
+          "$0000",
+          "$07E7",
+          "$07F8",
+          "$07FF",
+          "$0400",
+          "$03F8",
+          "$FFFF",
+          "$7FFF",
+          "$D800",
+          "$4000"
+        ]
+      }
+    },
+    {
+      "id": "vicii_55e72e499b4be0c0",
+      "payload": {
+        "source": "knowledge/vicii/registers.md",
+        "title": "How to Change Screen Colors",
+        "content": "To set the border color to red and the background color to black, write to `$D020` and `$D021`:\n- POKE 53280, 2 (Border to Red)\n- POKE 53281, 0 (Background to Black)\n\nAssembly:\n```assembly\nLDA #$02\nSTA $D020\nLDA #$00\nSTA $D021\nRTS\n```",
+        "topic": "vicii",
+        "registers": [
+          "$D021",
+          "$D020"
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "payload": {
+        "topic": "VIC-II",
+        "address": "$D020"
+      }
+    }
+  ]
+}

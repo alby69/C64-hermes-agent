@@ -15,7 +15,7 @@ La filosofia del progetto è non fare fork di strumenti esistenti (VICE, ACME, K
 | **Fase 2: Debug & Memoria (VICE Monitor)** | Ispezione runtime e controllo avanzato dell'emulatore | Monitor bidirezionale, Memory Agent, Debug Agent | **Completata** |
 | **Fase 3: Multi-Assembler & KickAssembler** | Supporto multi-assemblatore e funzionalità avanzate | KickAssembler Python, Interfaccia Unificata, Linker | **Completata** |
 | **Fase 4: Integrazione MCP & Loop Autonomo** | Esportazione server MCP, loop autonomo con self-healing | Server MCP conformi, Loop VLM/OCR, Integrazione client | **Completata** |
-| **Fase 5: Knowledge Base & RAG Layer** | Database vettoriale e RAG per risposte contestuali | Qdrant Client, Scraper, Ingestione manuali storici, Snippet DB | **In corso** |
+| **Fase 5: Knowledge Base & RAG Layer** | Database vettoriale e RAG per risposte contestuali | Qdrant Client, Scraper, Ingestione manuali storici, Snippet DB | **Completata** |
 | **Fase 6: Funzionalità Avanzate & Polish** | Analisi SID/Sprite, profiling cicli, CI/CD, UI/UX | Profiler, SID/Sprite Analyzer, Supporto multi-piattaforma, UI | **Futuribile** |
 
 ---
@@ -175,16 +175,16 @@ c64-hermes-agent/
 ### 📅 FASE 5: Knowledge Base & RAG Layer
 *Obiettivo: Ingestione manuali tecnici storici e recupero tramite RAG vettoriale.*
 
-- [ ] **C64 Documentation Agent**
+- [x] **C64 Documentation Agent**
   - Indicizzazione semantica di manuali di riferimento:
-    - *Commodore 64 Programmer's Reference Guide*
-    - *Mapping the Commodore 64*
+    - *Commodore 64 Programmer's Reference Guide* (BASIC comandi e variabili).
+    - *Mapping the Commodore 64* (mappa di memoria cruciale).
     - Guide dei chip (VIC-II, SID, CIA) ed opcodes MOS 6502.
-- [ ] **RAG Implementation (Qdrant)**
+- [x] **RAG Implementation (Qdrant)**
   - Completare il client `rag/qdrant_client.py` con una pipeline reale di ingestion ed embedding.
   - Supportare query semantiche dettagliate (es. *"Come cambio il colore del bordo?"* ➔ `$D020`).
-- [ ] **Code Examples Database**
-  - Creare un database ricercabile di snippet e pattern assembly comuni (scrolling, sprite animation, raster interrupt).
+- [x] **Code Examples Database**
+  - Creare un database ricercabile di snippet e pattern assembly comuni (scrolling, sprite animation, raster interrupt) inserito in `knowledge/examples/code_snippets.md`.
 
 ---
 
