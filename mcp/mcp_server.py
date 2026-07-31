@@ -12,6 +12,7 @@ from mcp.scrapy_server import C64ScrapyServer
 from mcp.disk_code_server import DiskCodeServer
 from mcp.tutorial_server import C64TutorialServer
 from mcp.geckos_server import GeckosServer
+from mcp.pyc64_server.server import PYC64Server
 
 def log_error(msg):
     sys.stderr.write(f"[MCP ERROR] {msg}\n")
@@ -34,7 +35,8 @@ class MCPServerRouter:
             "c64_scrapy": C64ScrapyServer(),
             "disk_code": DiskCodeServer(),
             "c64_tutorial": C64TutorialServer(),
-            "geckos": GeckosServer()
+            "geckos": GeckosServer(),
+            "pyc64_server": PYC64Server()
         }
         self.tools_registry = {}
         self._register_all_tools()
