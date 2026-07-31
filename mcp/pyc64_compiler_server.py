@@ -75,11 +75,14 @@ class PYC64CompilerServer:
     def _parse_acme_errors(self, stderr_text):
         errors = []
         # Pattern like: Error - File test_byte.asm, line 2 (Zone <untitled>): Syntax error.
-        pattern = r"(Error|Warning)\s+-\s+File\s+([^,]+),\s+line\s+(\d+)\s+(?:\([^)]+\))?:\s*(.*)"
+        pattern = r"(Error|Warning)\s+-\s+File\s+([^,]+),\s+line\s+(\d+)\s*(?:\([^)]+\))?:\s*(.*)"
         for line in stderr_text.splitlines():
-            match = re.match(pattern, line)
+            line_str = line.strip()
+            if not line_str:
+                continue
+            match = re.search(pattern, line_str, re.IGNORECASE)
             if match:
-                severity = match.group(1)
+                severity = match.group(1).capitalize()
                 file_name = match.group(2)
                 line_num = int(match.group(3))
                 message = match.group(4).strip()
@@ -89,13 +92,19 @@ class PYC64CompilerServer:
                     "line": line_num,
                     "message": message
                 })
-            elif "Error" in line or "Warning" in line:
-                # Fallback for other error formats
+            elif "error" in line_str.lower() or "warning" in line_str.lower():
+                # Fallback for other formats or unstructured errors
+                severity = "Error" if "error" in line_str.lower() else "Warning"
+                # Try to extract file and line if present in unstructured text
+                file_match = re.search(r"File\s+([^,]+)", line_str, re.IGNORECASE)
+                line_match = re.search(r"line\s+(\d+)", line_str, re.IGNORECASE)
+                file_name = file_match.group(1) if file_match else "unknown"
+                line_num = int(line_match.group(1)) if line_match else 0
                 errors.append({
-                    "severity": "Error" if "Error" in line else "Warning",
-                    "file": "unknown",
-                    "line": 0,
-                    "message": line.strip()
+                    "severity": severity,
+                    "file": file_name,
+                    "line": line_num,
+                    "message": line_str
                 })
         return errors
 

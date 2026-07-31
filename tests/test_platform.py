@@ -155,5 +155,92 @@ class TestC64HermesPlatform(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         self.assertTrue(result["execution_verified"])
 
+    def test_mcp_compiler_error_parsing(self):
+        compiler = PYC64CompilerServer()
+        # Invalid assembly to trigger ACME parse errors
+        err_code = "* = $c000\nINVALID_OPCODE #$01"
+        res = compiler.call_tool("assemble_6502", {"assembly_code": err_code, "output_path": "temp_err.prg"})
+        self.assertEqual(res["status"], "error")
+        self.assertTrue(len(res["errors"]) > 0 or "Compilation failed." in res["message"])
+
+    def test_emulator_and_debugger_memory_apis(self):
+        emulator = VICEEmulatorServer()
+        debugger = C64DebuggerServer()
+
+        # Launch headless VICE
+        launch_res = emulator.call_tool("launch", {"headless": True})
+        self.assertEqual(launch_res["status"], "success")
+
+        try:
+            # Test Poke and Peek
+            poke_res = emulator.call_tool("poke", {"address": 0xc000, "value": 0xa9})
+            self.assertEqual(poke_res["status"], "success")
+            self.assertEqual(poke_res["value"], 0xa9)
+
+            peek_res = emulator.call_tool("peek", {"address": 0xc000})
+            self.assertEqual(peek_res["status"], "success")
+            self.assertEqual(peek_res["value"], 0xa9)
+
+            # Test Screen Memory Dump
+            screen_res = emulator.call_tool("dump_screen_memory", {})
+            self.assertEqual(screen_res["status"], "success")
+            self.assertEqual(len(screen_res["bytes"]), 1000)
+
+            # Test VIC registers dump
+            vic_res = emulator.call_tool("inspect_vic_registers", {})
+            self.assertEqual(vic_res["status"], "success")
+            self.assertEqual(len(vic_res["registers"]), 47)
+
+            # Test Sprite Inspection
+            sprite_res = emulator.call_tool("inspect_sprite", {"sprite_index": 0})
+            self.assertEqual(sprite_res["status"], "success")
+            self.assertEqual(sprite_res["sprite_index"], 0)
+            self.assertEqual(len(sprite_res["sprite_bytes"]), 64)
+
+            # Test Debugger attach, step and registers read
+            attach_res = debugger.call_tool("attach", {})
+            self.assertEqual(attach_res["status"], "success")
+
+            step_res = debugger.call_tool("step", {})
+            self.assertEqual(step_res["status"], "success")
+
+            reg_res = debugger.call_tool("read_registers", {})
+            self.assertEqual(reg_res["status"], "success")
+            self.assertIn("PC", reg_res["registers"])
+
+            # Test Trace execution
+            trace_res = debugger.call_tool("trace_execution", {"steps": 3})
+            self.assertEqual(trace_res["status"], "success")
+            self.assertEqual(len(trace_res["trace"]), 3)
+
+            # Test Infinite Loop Detection
+            loop_trace = ["c000", "c001", "c000", "c001", "c000", "c001"]
+            loop_res = debugger.call_tool("detect_infinite_loop", {"trace": loop_trace})
+            self.assertEqual(loop_res["status"], "success")
+            self.assertTrue(loop_res["infinite_loop_detected"])
+            self.assertEqual(loop_res["pattern"], ["c000", "c001"])
+
+            # Test Registers semantic explanation
+            exp_res = debugger.call_tool("explain_registers", {"registers": {"PC": "c000", "A": "a9", "X": "00", "Y": "00", "SP": "f3"}})
+            self.assertEqual(exp_res["status"], "success")
+            self.assertIn("Program Counter", exp_res["explanation"])
+
+            # Test Crash analyzer
+            crash_res = debugger.call_tool("crash_analyze", {})
+            self.assertEqual(crash_res["status"], "success")
+            self.assertIn("crash_detected", crash_res)
+
+            # Test Auto-fix
+            fix_res = debugger.call_tool("auto_fix", {
+                "crash_report": "CPU JAM (crash) detected.",
+                "source_code": "LDA #$01"
+            })
+            self.assertEqual(fix_res["status"], "success")
+            self.assertIn("rts", fix_res["patched_code"].lower())
+
+        finally:
+            # Terminate emulator properly by quitting/getting screenshot
+            emulator.call_tool("screenshot", {"output_path": "/tmp/test_clean.png"})
+
 if __name__ == '__main__':
     unittest.main()
