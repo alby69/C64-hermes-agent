@@ -157,6 +157,58 @@ Il vero potenziale di questa architettura risiede nel **loop chiuso di auto-corr
 
 ---
 
+## ⚙️ Requisiti di Sistema e Installazione
+
+La piattaforma richiede la presenza di alcuni strumenti esterni installati sul sistema ospite.
+
+### 1. Dipendenze di Sistema (Ubuntu / Debian)
+Per installare i cross-assembler, l'emulatore VICE e il server grafico virtuale headless (Xvfb):
+
+```bash
+sudo apt-get update && sudo apt-get install -y acme vice xvfb default-jre
+```
+
+### 2. ROM Ufficiali di VICE
+A causa di motivi di licenza, le ROM di sistema ufficiali del Commodore 64 non sono pre-confezionate. Devono essere inserite nelle cartelle appropriate di VICE:
+
+- **C64 System ROMs**: Scaricare `basic.901226-01.bin`, `kernal.901227-03.bin` e `characters.901225-01.bin` da [Zimmers](https://www.zimmers.net/anonftp/pub/cbm/firmware/computers/c64/) e posizionarli sotto `/usr/share/vice/C64/` rinominandoli o creando collegamenti simbolici rispettivamente come `basic-901226-01.bin`, `kernal-901227-03.bin` e `chargen-901225-01.bin`.
+- **1541 Disk Drive ROM**: Scaricare `1541-c000.325302-01.bin` e `1541-e000.901229-05.bin` da [Zimmers Drive Firmware](https://www.zimmers.net/anonftp/pub/cbm/firmware/drives/new/1541/), concatenarli in un unico file di 16KB e salvarlo come `/usr/share/vice/DRIVES/dos1541-325302-01+901229-05.bin`.
+
+### 3. KickAssembler
+`KickAssembler` viene scaricato e installato automaticamente sotto `tools/kickassembler/` tramite l'archivio ufficiale di `theweb.dk`. Richiede Java Runtime Environment (JRE) attivo.
+
+---
+
+## 💻 Interfaccia dei Compilatori (ACME & KickAssembler)
+
+I server MCP supportano la compilazione trasparente e lo switch a runtime tra assemblatori differenti tramite il parametro `assembler`:
+
+- **ACME Cross-Assembler (Predefinito)**:
+  ```json
+  {
+    "name": "assemble_6502",
+    "arguments": {
+      "assembly_code": "*=$c000\n lda #$01\n rts",
+      "assembler": "acme"
+    }
+  }
+  ```
+
+- **KickAssembler (Macro e Scripting Avanzato)**:
+  ```json
+  {
+    "name": "assemble_6502",
+    "arguments": {
+      "assembly_code": "*=$c000\n lda #$02\n rts",
+      "assembler": "kickass"
+    }
+  }
+  ```
+
+Il compilatore analizza in tempo reale lo standard output per rilevare fallimenti, restituendo all'agente un report dettagliato con file, linea, colonna e tipo di errore per consentire l'autocorrezione automatica del codice (Self-Healing).
+
+---
+
 ## 🚀 Prossimi Passi
 
 Fai riferimento al file [ROADMAP.md](ROADMAP.md) per scoprire nel dettaglio il piano di implementazione suddiviso in fasi temporali, dalla chat specializzata con RAG fino all'automazione completa multi-agente con loop di feedback visivo.

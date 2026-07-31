@@ -26,12 +26,13 @@ class PYC64CompilerServer:
             },
             {
                 "name": "assemble_6502",
-                "description": "Assembles raw 6502 assembly code to a .prg binary using ACME.",
+                "description": "Assembles raw 6502 assembly code to a .prg binary using ACME or KickAssembler.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "assembly_code": {"type": "string"},
-                        "output_path": {"type": "string"}
+                        "output_path": {"type": "string"},
+                        "assembler": {"type": "string", "enum": ["acme", "kickass"], "default": "acme"}
                     },
                     "required": ["assembly_code"]
                 }
@@ -71,6 +72,40 @@ class PYC64CompilerServer:
                 }
             }
         ]
+
+    def _parse_kickass_errors(self, output_text):
+        errors = []
+        # Example output:
+        # Error: Pseudo command 'INVALID_OPCODE' not defined
+        # at line 1, column 10 in test_kickass_err.asm
+
+        # Regex to find: Error: <message>\nat line <line>, column <column> in <file>
+        pattern = r"Error:\s*(.*?)\s*at line\s+(\d+),\s+column\s+(\d+)\s+in\s+(\S+)"
+        matches = re.finditer(pattern, output_text, re.DOTALL | re.IGNORECASE)
+        for m in matches:
+            message = m.group(1).strip()
+            line_num = int(m.group(2))
+            col_num = int(m.group(3))
+            file_name = m.group(4).strip()
+            errors.append({
+                "severity": "Error",
+                "file": file_name,
+                "line": line_num,
+                "column": col_num,
+                "message": message
+            })
+
+        # Fallback for other potential formats:
+        if not errors and ("error" in output_text.lower() or "failed" in output_text.lower()):
+            for line in output_text.splitlines():
+                if "error:" in line.lower():
+                    errors.append({
+                        "severity": "Error",
+                        "file": "unknown",
+                        "line": 0,
+                        "message": line.strip()
+                    })
+        return errors
 
     def _parse_acme_errors(self, stderr_text):
         errors = []
@@ -133,66 +168,112 @@ class PYC64CompilerServer:
         if name == "assemble_6502":
             assembly_code = params.get("assembly_code", "")
             output_path = params.get("output_path", "out.prg")
+            assembler = params.get("assembler", "acme")
 
-            # Check if PC (program counter / load address) is specified, if not, prepend default $c000
-            if not re.search(r"(\*|=|\.org|!to|!org)", assembly_code, re.IGNORECASE):
-                assembly_code = "* = $c000\n" + assembly_code
+            if assembler == "kickass":
+                # Create temporary files for the build process
+                with tempfile.NamedTemporaryFile(suffix=".asm", delete=False, mode="w", encoding="utf-8") as temp_asm:
+                    temp_asm.write(assembly_code)
+                    temp_asm_path = temp_asm.name
 
-            # Create temporary files for the build process
-            with tempfile.NamedTemporaryFile(suffix=".asm", delete=False, mode="w", encoding="utf-8") as temp_asm:
-                temp_asm.write(assembly_code)
-                temp_asm_path = temp_asm.name
+                cmd = [
+                    "java", "-jar", "tools/kickassembler/KickAss.jar",
+                    temp_asm_path,
+                    "-o", output_path
+                ]
 
-            label_path = temp_asm_path + ".lbl"
+                try:
+                    proc = subprocess.run(cmd, capture_output=True, text=True)
+                    combined_output = proc.stdout + "\n" + proc.stderr
+                    self.latest_errors = self._parse_kickass_errors(combined_output)
 
-            # Execute acme
-            cmd = [
-                "acme",
-                "--fullstop",
-                "--vicelabels", label_path,
-                "-f", "cbm",
-                "-o", output_path,
-                temp_asm_path
-            ]
-
-            try:
-                proc = subprocess.run(cmd, capture_output=True, text=True)
-                self.latest_errors = self._parse_acme_errors(proc.stderr)
-
-                if proc.returncode != 0 or len(self.latest_errors) > 0:
-                    # Filter out duplicate errors or warning-only status
-                    has_real_errors = any(e["severity"] == "Error" for e in self.latest_errors)
-                    if has_real_errors or proc.returncode != 0:
+                    if proc.returncode != 0 or len(self.latest_errors) > 0:
                         return {
                             "status": "error",
                             "message": "Compilation failed.",
                             "errors": self.latest_errors,
+                            "raw_stdout": proc.stdout,
                             "raw_stderr": proc.stderr
                         }
 
-                # Parse symbols on success
-                self.symbols_cache = self._parse_vicelabels(label_path)
+                    # Read size of output binary
+                    size = os.path.getsize(output_path) if os.path.exists(output_path) else 0
 
-                # Read size of output binary
-                size = os.path.getsize(output_path) if os.path.exists(output_path) else 0
+                    return {
+                        "status": "success",
+                        "output_path": output_path,
+                        "size": size,
+                        "errors": self.latest_errors
+                    }
+                except Exception as e:
+                    return {
+                        "status": "error",
+                        "message": f"Exception occurred during assembly: {str(e)}"
+                    }
+                finally:
+                    # Cleanup temporary files
+                    if os.path.exists(temp_asm_path):
+                        os.remove(temp_asm_path)
+            else:
+                # Check if PC (program counter / load address) is specified, if not, prepend default $c000
+                if not re.search(r"(\*|=|\.org|!to|!org)", assembly_code, re.IGNORECASE):
+                    assembly_code = "* = $c000\n" + assembly_code
 
-                return {
-                    "status": "success",
-                    "output_path": output_path,
-                    "size": size,
-                    "errors": self.latest_errors
-                }
-            except Exception as e:
-                return {
-                    "status": "error",
-                    "message": f"Exception occurred during assembly: {str(e)}"
-                }
-            finally:
-                # Cleanup temporary files
-                if os.path.exists(temp_asm_path):
-                    os.remove(temp_asm_path)
-                if os.path.exists(label_path):
-                    os.remove(label_path)
+                # Create temporary files for the build process
+                with tempfile.NamedTemporaryFile(suffix=".asm", delete=False, mode="w", encoding="utf-8") as temp_asm:
+                    temp_asm.write(assembly_code)
+                    temp_asm_path = temp_asm.name
+
+                label_path = temp_asm_path + ".lbl"
+
+                # Execute acme
+                cmd = [
+                    "acme",
+                    "--fullstop",
+                    "--vicelabels", label_path,
+                    "-f", "cbm",
+                    "-o", output_path,
+                    temp_asm_path
+                ]
+
+                try:
+                    proc = subprocess.run(cmd, capture_output=True, text=True)
+                    self.latest_errors = self._parse_acme_errors(proc.stderr)
+
+                    if proc.returncode != 0 or len(self.latest_errors) > 0:
+                        # Filter out duplicate errors or warning-only status
+                        has_real_errors = any(e["severity"] == "Error" for e in self.latest_errors)
+                        if has_real_errors or proc.returncode != 0:
+                            return {
+                                "status": "error",
+                                "message": "Compilation failed.",
+                                "errors": self.latest_errors,
+                                "raw_stderr": proc.stderr
+                            }
+
+                    # Parse symbols on success
+                    self.symbols_cache = self._parse_vicelabels(label_path)
+
+                    # Read size of output binary
+                    size = os.path.getsize(output_path) if os.path.exists(output_path) else 0
+
+                    return {
+                        "status": "success",
+                        "output_path": output_path,
+                        "size": size,
+                        "errors": self.latest_errors
+                    }
+                except Exception as e:
+                    return {
+                        "status": "error",
+                        "message": f"Exception occurred during assembly: {str(e)}"
+                    }
+                finally:
+                    # Cleanup temporary files
+                    if os.path.exists(temp_asm_path):
+                        os.remove(temp_asm_path)
+                    if os.path.exists(label_path):
+                        os.remove(label_path)
 
         elif name == "compile_c64py":
             source_code = params.get("source_code", "")
