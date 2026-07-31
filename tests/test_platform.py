@@ -149,6 +149,34 @@ class TestC64HermesPlatform(unittest.TestCase):
         if os.path.exists(db_path):
             os.remove(db_path)
 
+    def test_c64_kb_rag_and_search(self):
+        kb = C64KBServer()
+
+        # Test Sync tool (scans, parses and indexes all reference manuals)
+        sync_res = kb.call_tool("sync", {})
+        self.assertEqual(sync_res["status"], "success")
+        self.assertTrue(sync_res["synced"])
+        self.assertGreater(sync_res["indexed_files_count"], 0)
+
+        # Test Search tool for Border Color ($D020)
+        search_res = kb.call_tool("search", {"query": "$D020"})
+        self.assertEqual(search_res["status"], "success")
+        self.assertGreater(len(search_res["results"]), 0)
+
+        # Verify that we match the VIC-II registers or Border Color topic
+        found_match = False
+        for r in search_res["results"]:
+            payload = r.get("payload", {})
+            if "$D020" in payload.get("registers", []) or "d020" in payload.get("content", "").lower():
+                found_match = True
+                break
+        self.assertTrue(found_match, "RAG search failed to match Border Color register info")
+
+        # Test Graph relationships
+        graph_res = kb.call_tool("get_graph", {"topic": "vicii"})
+        self.assertEqual(graph_res["status"], "success")
+        self.assertGreater(len(graph_res["nodes"]), 0)
+
     def test_closed_loop_workflow(self):
         workflow = ClosedLoopWorkflow()
         result = workflow.execute_closed_loop("draw rectangle", "Assembly")

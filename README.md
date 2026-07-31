@@ -125,11 +125,18 @@ Le skills sono routine o moduli riutilizzabili richiamabili dagli agenti per ese
 *   `disassemble_prg`: Trasformazione di codice binario compilato in listati assembly leggibili.
 
 ### 3. Knowledge Base & RAG (`knowledge/` & `rag/`)
-Per evitare allucinazioni su un dominio storico specifico, la Knowledge Base memorizza in un database vettoriale (es. **Qdrant**) tutta la documentazione classica:
-*   *Commodore 64 Programmer's Reference Guide*
-*   *Mapping the Commodore 64*
-*   Articoli di riviste storiche (*Compute's Gazette, Transactor, Commodore Magazine*)
-*   Esempi di codice sorgente di giochi classici e listati di riviste.
+Per evitare allucinazioni su un dominio storico specifico, la Knowledge Base è completamente integrata e supporta:
+*   **Motore di Ricerca Semantica Locale (RAG)**: Implementato in `rag/qdrant_client.py` con persistenza in `memory/qdrant_store.json` e un motore di pertinenza TF-IDF per ordinare i risultati per rilevanza (con particolare rilevanza per i registri hardware esatti).
+*   **Documenti di Riferimento Storici**: Manuali tecnici completi in markdown strutturato inseriti in sotto-cartelle specifiche di `knowledge/`:
+    - `knowledge/mos6502/opcodes.md` (istruzioni CPU e timing).
+    - `knowledge/basic_v2/reference.md` (comandi BASIC V2, token e codici errore).
+    - `knowledge/vicii/registers.md` (registri video, colori e sprite, es. `$D020`).
+    - `knowledge/sid/registers.md` (registri audio, ADSR, filtri, inviluppi).
+    - `knowledge/cia/registers.md` (controller I/O, porte joystick `$DC00`, scansione tastiera).
+    - `knowledge/kernal/routines.md` (routine ROM standard KERNAL, es. `$FFD2` CHROUT, `$FFE4` GETIN).
+    - `knowledge/examples/code_snippets.md` (snippet e pattern assembly pre-fatti come raster interrupt e sprite manipulation).
+*   **Strumento di Sincronizzazione (`sync`)**: Il tool `sync` scansiona ricorsivamente tutte le sotto-cartelle di `knowledge/`, estrae i registri hardware tramite espressioni regolari e indicizza in automatico ogni sezione su Qdrant.
+*   **Grafo Concettuale di Relazioni (`get_graph`)**: Esporta dinamicamente le relazioni di dipendenza e diposizione dei chip del C64 (es. CPU ➔ KERNAL ➔ VIC-II) per consentire all'agente di ragionare graficamente.
 
 ### 4. MCP Servers (`mcp/`)
 I server MCP consentono a Hermes di interagire fisicamente con il computer ospite e gli strumenti di emulazione:
