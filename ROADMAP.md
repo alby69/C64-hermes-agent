@@ -1,41 +1,26 @@
-# C64 Hermes Intelligence Platform - Master Roadmap di Sviluppo & Piano di Implementazione
+# C64 Hermes Intelligence Platform - Master Roadmap di Sviluppo & Piano di Implementazione Integrato
 
-Questo documento definisce le fasi di sviluppo necessarie per evolvere la base di codice da *C64-Intelligence-SDK* a **C64 Hermes Intelligence Platform**, un ambiente di sviluppo autonomo per Commodore 64 (**Autonomous Retro-Development Environment**) integrato nel framework **Hermes Agent (NousResearch)**, orchestrato tramite il **Model Context Protocol (MCP)**.
+Questo documento definisce le fasi di sviluppo e il piano di refactoring evolutivo necessari per far evolvere e consolidare la base di codice da *C64-Intelligence-SDK* a **C64 Hermes Intelligence Platform**, un ambiente di sviluppo autonomo per Commodore 64 (**Autonomous Retro-Development Environment**) integrato nel framework **Hermes Agent (NousResearch)**, orchestrato tramite il **Model Context Protocol (MCP)**.
 
-La filosofia del progetto è non fare fork di strumenti esistenti (VICE, ACME, KickAssembler), ma costruire adapter Python che li controllino programmaticamente, mantenendo aggiornamenti indipendenti e un'architettura pulita.
+La filosofia del progetto è non fare fork di strumenti esistenti (VICE, ACME, KickAssembler), ma costruire adapter Python che li controllino programmaticamente, consolidando il monorepo come unico punto di verità ed eliminando la frammentazione dei repository orfani.
 
 ---
 
-## 🗺️ Sintesi delle Fasi e Avanzamento
+## 🗺️ Sintesi delle Fasi e Avanzamento Integrato
 
-| Fase | Obiettivo Chiave | Componenti | Stato Generale |
+| Fase | Obiettivo Chiave / Migrazione SDK | Componenti | Stato Generale |
 | :--- | :--- | :--- | :--- |
-| **Fase 0: Preparazione Infrastrutturale** | Setup Monorepo, Audit e Stub MCP iniziale | Monorepo, Submodules, Schemi MCP base | **Completata** |
-| **Fase 1: MVP Core (ACME + VICE Base)** | Pipeline minima funzionante: Assembla ➔ Esegui ➔ Screenshot | Wrapper ACME, Adapter x64sc, Pipeline Closed Loop Sintattica | **Completata** |
-| **Fase 2: Debug & Memoria (VICE Monitor)** | Ispezione runtime e controllo avanzato dell'emulatore | Monitor bidirezionale, Memory Agent, Debug Agent | **Completata** |
-| **Fase 3: Multi-Assembler & KickAssembler** | Supporto multi-assemblatore e funzionalità avanzate | KickAssembler Python, Interfaccia Unificata, Linker | **Completata** |
-| **Fase 4: Integrazione MCP & Loop Autonomo** | Esportazione server MCP, loop autonomo con self-healing | Server MCP conformi, Loop VLM/OCR, Integrazione client | **Completata** |
-| **Fase 5: Knowledge Base & RAG Layer** | Database vettoriale e RAG per risposte contestuali | Qdrant Client, Scraper, Ingestione manuali storici, Snippet DB | **Completata** |
+| **Fase 0: Preparazione Infrastrutturale & Audit** | Setup Monorepo, Audit, Struttura Cartelle, Stub MCP | Monorepo, Submodules, Schemi MCP base, Cartelle target | **Completata** |
+| **Fase 1: MVP Core (ACME + VICE Base) + KB Migrata** | Pipeline minima + Migrazione C64GameTutorial, C64-KB-Agent, C64-Scrapy | Wrapper ACME, Adapter x64sc, Ingestione, Deduplicazione, Spiders | **In corso (In completamento)** |
+| **Fase 2: Debug & Memoria + Porting PYC64** | Ispezione runtime + Migrazione PYC64 Compiler | Monitor, Memory/Debug Agent, Transpiler Python→6502, MCP Server | **In corso (In completamento)** |
+| **Fase 3: Multi-Assembler & Agenti Specializzati** | Supporto KickAssembler + Migrazione Prompt Agenti C64-LLM | KickAssembler Python, Prompt YAML standardizzati, Wiki Grafo | **Completata** |
+| **Fase 4: Loop Autonomo & Memoria Persistente** | Esportazione MCP, loop con self-healing, distillation, LoRA | Server MCP conformi, Loop VLM/OCR, Distillation, LoRA training | **Completata** |
+| **Fase 5: RAG Layer & Consolidamento** | Database vettoriale Qdrant + Test suite E2E e migrazione | Qdrant Client, SQLite FTS5, Test Suite, docs migrazione | **Completata** |
 | **Fase 6: Funzionalità Avanzate & Polish** | Analisi SID/Sprite, profiling cicli, CI/CD, UI/UX | Profiler, SID/Sprite Analyzer, Supporto multi-piattaforma, UI | **Futuribile** |
 
 ---
 
-## 🎯 PRIORITÀ DI SVILUPPO
-
-| Priorità | Fase | Componente | Motivazione |
-| :--- | :--- | :--- | :--- |
-| 🔴 **P0** | Fase 1 | ACME Agent & Wrapper | Core della pipeline di compilazione |
-| 🔴 **P0** | Fase 1 | VICE Agent & Adapter | Core della pipeline di esecuzione e feedback |
-| 🟡 **P1** | Fase 2 | Memory Agent & Monitor | Debug essenziale in tempo reale |
-| 🟡 **P1** | Fase 2 | Debug Agent & Tracing | Controllo runtime e crash detection |
-| 🟢 **P2** | Fase 3 | KickAssembler Agent | Richiesto dalla community e supporto macro |
-| 🟢 **P2** | Fase 4 | MCP Server Standard | Standardizzazione e integrazione client esterni |
-| 🔵 **P3** | Fase 5 | Documentation & RAG | UX e accuratezza delle risposte migliorate |
-| 🔵 **P3** | Fase 6 | Advanced Polish | Ottimizzazione e release finale |
-
----
-
-## 🏗️ ARCHITETTURA FINALE DELLA PIATTAFORMA
+## 🏗️ ARCHITETTURA TARGET UNIFICATA
 
 ```text
 c64-hermes-agent/
@@ -43,172 +28,155 @@ c64-hermes-agent/
 ├── vendor/                     # Sottomoduli e dipendenze esterne
 │   └── hermes-agent/           # Sottomodulo Git di nousresearch/hermes-agent
 │
-├── skills/                     # Competenze atomiche riutilizzabili (Python)
-│   ├── generate_basic/         # Generazione di listati BASIC V2 sintatticamente corretti
-│   ├── explain_opcode/         # Assistente per istruzioni MOS 6502 (indirizzamenti, cicli)
-│   ├── optimize_6502/          # Ottimizzatore di routine assembly per cicli/registri
-│   ├── create_sprite/          # Generatore di sprite grafici (24x21 pixel)
-│   └── build_irq/              # Generazione di routine raster/timer interrupt standard
-│
-├── mcp/                        # Server Model Context Protocol (Server e Tool)
-│   ├── pyc64_compiler_server.py # Compilazione e assemblaggio (ACME + KickAssembler)
-│   ├── vice_emulator_server.py  # Emulatore VICE (x64sc - esecuzione e monitor)
-│   ├── debugger_server.py       # Debugging avanzato e ispezione memoria
-│   ├── visual_debugger_server.py # Analisi screenshot (Vision-LLM)
-│   ├── kb_server.py             # Ricerca nella base di conoscenza C64
-│   └── geckos_server.py         # Supporto sviluppo OS multitasking (GeckOS)
-│
-├── agents/                     # Definizione e prompt degli agenti specializzati
+├── agents/                     # Definizione e prompt degli agenti specializzati (popolati)
 │   ├── c64_llm/                # Project Orchestrator
+│   ├── basic_expert/           # Esperto BASIC V2
 │   ├── compiler/               # Gestione compilazione e build
 │   ├── emulator/               # Controllo ed esecuzione VICE
 │   ├── debugger/               # Analisi runtime e trace
 │   ├── visual_debugger/        # Vision-LLM per analisi grafica
-│   └── kb/                     # Ricerca e documentazione
+│   ├── kb/                     # Ricerca e documentazione
+│   ├── scraper/                # Gestione crawling e spiders
+│   ├── tutorial/               # Supporto didattico per capitoli ed esercizi
+│   └── geckos/                 # Supporto sviluppo OS GeckOS
 │
-├── workflows/                  # Pipeline orchestrate
-│   └── closed_loop.py          # Generazione ➔ Compilazione ➔ Esecuzione ➔ Feedback ➔ Correzione
+├── skills/                     # Competenze atomiche riutilizzabili (Python)
+│   ├── generate_basic/         # Generazione di listati BASIC V2
+│   ├── explain_opcode/         # Assistente per istruzioni MOS 6502
+│   ├── optimize_6502/          # Ottimizzatore di routine assembly
+│   ├── create_sprite/          # Generatore di sprite grafici (24x21 pixel)
+│   ├── build_irq/              # Generazione di routine interrupt
+│   └── crawl_web/              # [MIGRATO da C64-Scrapy] Logica spider e crawling fonti
+│
+├── knowledge/                  # Base di conoscenza unificata
+│   ├── tutorial/               # [MIGRATO da C64GameTutorial] Capitoli, soluzioni .asm, template game
+│   ├── basic_v2/               # Riferimento BASIC
+│   ├── cia/                    # Chip CIA
+│   ├── examples/               # Esempi e snippet assembly comuni
+│   ├── kernal/                 # Routine KERNAL
+│   ├── mos6502/                # Opcodes 6502
+│   ├── sid/                    # Registri SID
+│   ├── vicii/                  # Registri VIC-II
+│   └── c64_wiki_graph.json     # Grafo concettuale SVG (87 nodi, 105 archi) navigabile
+│
+├── rag/                        # Recupero semantico ad alte prestazioni
+│   ├── ingest/                 # Pipeline di ingestion dei manuali e del tutorial
+│   ├── chunking/               # Chunking semantico con metadati C64
+│   ├── dedup/                  # Deduplicazione SHA256 deterministica (da C64-KB-Agent)
+│   └── vectorstore/            # Client vettoriale Qdrant (RAG Layer)
 │
 ├── memory/                     # Gestione della memoria di sessione
-│   └── sqlite_db.py            # Database SQLite per memoria a breve termine
+│   ├── short_term/             # Database SQLite e ricerca full-text FTS5 (da C64-KB-Agent)
+│   └── long_term/              # Esperienze Qdrant e Knowledge Graph
 │
-└── rag/                        # Recupero semantico ad alte prestazioni
-    └── qdrant_client.py        # Client vettoriale Qdrant (RAG Layer)
+├── mcp/                        # Server Model Context Protocol (Server e Tool)
+│   ├── pyc64_compiler_server.py # Compilazione e assemblaggio (ACME + KickAssembler)
+│   ├── vice_emulator_server.py  # Emulatore VICE (x64sc)
+│   ├── debugger_server.py       # Debugging avanzato e ispezione memoria
+│   ├── visual_debugger_server.py # Analisi screenshot (Vision-LLM)
+│   ├── kb_server.py             # Ricerca nella base di conoscenza C64
+│   ├── pyc64_server/            # [MIGRATO da PYC64] Server wrapper compiler C64PY
+│   └── ...                      # Altri server di supporto
+│
+├── tools/                      # Tooling locale (compilatori, emulatori binari)
+│   ├── kickassembler/          # KickAssembler executable jar
+│   └── pyc64/                  # [MIGRATO da PYC64] Core compiler Python→6502
+│
+├── workflows/                  # Pipeline orchestrate
+│   ├── closed_loop.py          # Generazione ➔ Compilazione ➔ Esecuzione ➔ Feedback ➔ Correzione
+│   ├── autocompile.yml         # Workflow di compilazione automatica closed-loop
+│   ├── visual_feedback.yml     # Workflow closed-loop semantico/visivo
+│   └── ingest_pipeline.yml     # Pipeline di ingestion crawling ➔ KB
+│
+└── tests/                      # Suite di test della piattaforma (inclusi test di migrazione)
 ```
 
 ---
 
-## 🚀 DETTAGLIO DELLE FASI
+## 🎯 PRIORITÀ DI SVILUPPO & REFATORING
 
-### 🏁 FASE 0: Preparazione Infrastrutturale
-*L'obiettivo è configurare la struttura monorepo pulita, mappare gli agenti e definire i server MCP di base.*
-
-- [x] **Setup Repository C64-Hermes-Agent**
-  - Inizializzare il monorepo con Git submodules.
-  - Aggiungere `vendor/hermes-agent` come submodule (`nousresearch/hermes-agent`).
-  - Configurare la struttura di directory corretta.
-- [x] **Analisi Completa Codice Sorgente**
-  - Audit completo di ogni modulo per identificare API, entry point e dipendenze.
-  - Documentare le interfacce e mappare le funzioni esportabili come MCP tools.
-- [x] **Setup Infrastruttura MCP**
-  - Definire lo schema JSON per i tool di ogni agente.
-  - Creare server MCP base/stub in Python per la comunicazione iniziale Hermes ↔ MCP.
+| Priorità | Componente / Migrazione | Ruolo nel Refactoring | Motivazione |
+| :--- | :--- | :--- | :--- |
+| 🔴 **P0** | Ingestione & RAG (`rag/`, `knowledge/`) | Migrazione Tutorial + Deduplicazione + Chunking | Core della base cognitiva unificata |
+| 🔴 **P0** | Spiders (`skills/crawl_web/`) | Migrazione Spiders C64-Scrapy | Pipeline di estrazione automatica delle fonti |
+| 🟡 **P1** | PYC64 Compiler (`tools/pyc64/`, `mcp/pyc64_server/`) | Migrazione PYC64 Core | Compilazione unificata Assembly & Python→6502 |
+| 🟡 **P1** | Agenti & Wiki Grafo (`agents/`, `knowledge/`) | Adattamento Prompt C64-LLM | Integrazione specialisti nel team agentico |
+| 🟢 **P2** | Distillation & LoRA (`workflows/`) | Migrazione Capacità Avanzate | Apprendimento continuo sul closed-loop |
+| 🔵 **P3** | Test Suite & Polish (`tests/`) | Consolidamento E2E e deprecazione | Validazione finale e disattivazione legacy |
 
 ---
 
-### 📅 FASE 1: MVP Core (ACME + VICE Base)
-*Obiettivo: Pipeline minima funzionante: Assembla ➔ Esegui ➔ Screenshot ➔ Verifica.*
+## 🚀 DETTAGLIO DELLE FASI DI REFACTORING
 
-- [x] **C64 Assembler Agent — ACME Wrapper**
-  - Sviluppare un wrapper Python reale per il cross-assembler `acme`.
-  - API Hermes / Tool MCP: `assemble_6502(assembly_code, output_path)`.
-  - Gestione ed esportazione dell'output di compilazione: `.prg`, `.map`, `.lst`.
-  - Parsing avanzato dei log di errore di ACME per permettere l'autocorrezione del codice da parte dell'LLM in caso di fallimento sintattico.
-- [x] **C64 Emulator Agent — VICE Base Adapter**
-  - Sviluppare un adapter Python reale per `x64sc` (VICE).
-  - Gestire l'avvio headless (tramite `xvfb-run` e parametri `-nogui`) o con finestra controllata.
-  - API Hermes / Tool MCP: `launch()`, `load_prg(prg_path)`, `reset()`, `send_keys(keys)`, `screenshot(output_path)`.
-  - Supportare il salvataggio automatico dello screenshot su uscita tramite `-exitscreenshot`.
-- [x] **Pipeline MVP (Closed Loop Sintattico)**
-  - Implementare il workflow orchestrato in `workflows/closed_loop.py` che unisce:
-    1. Richiesta utente ➔ 2. Generazione codice (6502 Expert) ➔ 3. Compilazione (ACME) ➔ 4. Esecuzione (VICE) ➔ 5. Acquisizione Screenshot ➔ 6. Generazione Report.
+### 🏁 FASE 0: Preparazione & Audit (Completata)
+*L'obiettivo è configurare la struttura monorepo target, mappare gli agenti e identificare le cartelle necessarie.*
+
+- [x] **Setup Repository & Submodule** (Inizializzato monorepo con `vendor/hermes-agent`).
+- [x] **Audit Contenuti SDK** (Identificazione di ciò che va migrato, adattato o rimosso).
+- [x] **Setup Infrastruttura Target** (Identificazione dei percorsi target e setup base del server MCP standard).
 
 ---
 
-### 📅 FASE 2: Debug & Memoria (VICE Monitor)
-*Obiettivo: Ispezione runtime e controllo avanzato dell'emulatore.*
+### 📅 FASE 1: Cervello Cognitivo + Knowledge Base Migrata
+*Obiettivo: Integrazione completa dei contenuti del tutorial e della pipeline di crawling / KB.*
 
-- [x] **Integrazione VICE Monitor Bidirezionale**
-  - Abilitare il remote monitor di VICE via socket TCP (usando `-remotemonitor`, `+binarymonitor` e `-remotemonitoraddress`).
-  - Implementare la comunicazione bidirezionale per inviare comandi ed estrarre risposte in formato testo.
-  - Comandi da implementare nel wrapper:
-    - `step()` — Esecuzione istruzione singola (single step).
-    - `breakpoint(address)` — Impostazione di breakpoint.
-    - `get_cpu_state()` — Lettura dei registri CPU (`A`, `X`, `Y`, `SP`, `PC`, `SR`).
-    - `continue_execution()` / `stop_execution()`.
-- [x] **C64 Memory Agent**
-  - Implementare tool di ispezione RAM:
-    - `peek(address)` / `poke(address, value)`.
-    - `dump_memory(start, end)`.
-    - `dump_screen_memory()` — Lettura area video `$0400-$07E7`.
-    - `inspect_sprite(n)` — Estrazione e decodifica dei dati dello sprite *n* (0-7).
-    - `inspect_vic_registers()` — Lettura dei registri del VIC-II (`$D000` - `$D02E`).
-- [x] **C64 Debug Agent**
-  - Implementare strumenti di analisi dinamica:
-    - `trace_execution(steps)` — Tracciamento di *N* istruzioni.
-    - `find_crash()` / `detect_infinite_loop()` — Rilevamento automatico di CPU crash (JAM) o loop infiniti tramite analisi PC/timeout.
-    - `explain_registers()` — Spiegazione semantica dello stato attuale dei registri CPU.
+- [x] **C64 Assembler Agent — ACME Wrapper** (Implementato e testato con successo).
+- [x] **C64 Emulator Agent — VICE Base Adapter** (Implementato e testato headless, incluse ROM C64 ufficiali scaricate e attive).
+- [x] **Migrazione C64GameTutorial** ➔ `knowledge/tutorial/`
+  - [x] Strutturare cartelle `it/`, `en/`, `soluzioni/`, `game/`.
+  - [x] Scrivere script `rag/ingest/tutorial_ingest.py` per chunking ed indicizzazione capitoli.
+  - [x] Estrarre gli esercizi assembly e template di gioco.
+- [x] **Migrazione C64-KB-Agent (RAG & Memory)** ➔ `rag/`, `memory/`
+  - [x] Implementare deduplicazione basata su SHA256 in `rag/dedup/sha256_dedup.py`.
+  - [x] Implementare chunker semantico specializzato per C64 in `rag/chunking/semantic_chunker.py`.
+  - [x] Integrazione di SQLite FTS5 per ricerca full-text locale veloce e indicizzazione relazioni.
+- [x] **Migrazione C64-Scrapy** ➔ `skills/crawl_web/` + `workflows/ingest/`
+  - [x] Spostare gli spider (`bbcelite`, `codebase64`, `c64wiki`, ecc.) in `skills/crawl_web/spiders/`.
+  - [x] Creare il processor in `skills/crawl_web/processor.py` e il pipeline runner `workflows/ingest/scrape_and_index.py`.
 
 ---
 
-### 📅 FASE 3: Multi-Assembler & KickAssembler
-*Obiettivo: Supporto multi-assemblatore e funzionalità avanzate di build.*
+### 📅 FASE 2: Strumenti & Compilazione + Porting PYC64
+*Obiettivo: L'agente supporta la duplice compilazione ASM e Python→6502 (C64PY).*
 
-- [x] **KickAssembler Agent**
-  - Sviluppare un wrapper Python per `KickAssembler` (basato su Java).
-  - API Hermes: `assemble(source, assembler="kickass")`.
-  - Supporto per macro avanzate, scripting integrato, e direttive di build.
-  - Generazione di simboli e file di debug (`.vs`) compatibili con il monitor di VICE per caricare le etichette in fase di debug.
-- [x] **Unified Assembler Interface**
-  - Creare un'interfaccia di compilazione comune e unificata in `mcp/pyc64_compiler_server.py`.
-  - Switch a runtime tra gli assemblatori supportati: `assembler="acme" | "kickass"`.
-  - Normalizzazione del formato degli errori di compilazione per l'agente.
-  - Gestione di build multi-file e linking elementare.
+- [x] **Integrazione VICE Monitor Bidirezionale & Memory Agent** (Completati e testati tutti i tool `peek`, `poke`, `dump_screen_memory`, `inspect_vic_registers`, `inspect_sprite`).
+- [x] **C64 Debug Agent & Tracing** (Trace, infinite loop, registers explanation, auto-fix completati).
+- [x] **Migrazione PYC64** ➔ `tools/pyc64/`, `mcp/pyc64_server/`
+  - [x] Portare il core compiler transpiler Python→6502 in `tools/pyc64/core/compiler.py`.
+  - [x] Creare il wrapper MCP in `mcp/pyc64_server/server.py` che fornisce `compile_python()`.
+  - [x] Estendere il workflow closed-loop per supportare compilazione duale (se il prompt è Python-like, compila via C64PY, altrimenti via ACME/KickAssembler).
 
 ---
 
-### 📅 FASE 4: Integrazione MCP & Loop Autonomo
-*Obiettivo: Integrazione formale con lo standard Model Context Protocol e automazione di feedback.*
+### 📅 FASE 3: Feedback Visivo + Agenti Specializzati
+*Obiettivo: I cervelli dell'SDK diventano agenti specialisti operanti nel team Hermes.*
 
-- [x] **Server MCP C64 Conforme**
-  - Esportare formalmente le skill e i tool degli agenti conformi alle specifiche MCP 2025+.
-  - Garantire compatibilità con i client standard (Claude Desktop, Cursor, Windsurf).
-- [x] **Autonomous Loop (Closed Loop Semantico)**
-  - Loop di feedback visivo-semantico autonomo: Generazione ➔ Compilazione ➔ Esecuzione ➔ Screenshot ➔ Vision-LLM (Visual Debugger) ➔ Correzione logica/grafica.
-  - Utilizzare Vision-LLM o librerie OCR per verificare la correttezza visiva della demo o del testo a schermo.
-- [x] **Valutazione Integrazioni Esterne**
-  - Integrare o interfacciarsi con adapter esistenti come `barryw/vice-mcp` o `c64bridge`.
-  - Fornire supporto per `sim6502` o emulazione leggera per unit testing rapidi dell'assembly.
+- [x] **Screenshot Capture & Visual Debugger** (Analisi visiva e crash detection integrati).
+- [x] **Migrazione Agenti C64-LLM** ➔ `agents/`
+  - [x] Mappare e adattare i prompt YAML da `C64-Intelligence-SDK` nei file `system_prompt.md` e `agent.yaml` degli agenti Hermes (`basic_expert`, `asm6502_expert` / `debugger`, `hardware_expert`, `visual_debugger`, ecc.).
+  - [x] Integrare il Wiki Grafo interattivo C64 in `knowledge/c64_wiki_graph.json` per navigazione semantica tra nodi (es. VIC-II ➔ $D020).
 
 ---
 
-### 📅 FASE 5: Knowledge Base & RAG Layer
-*Obiettivo: Ingestione manuali tecnici storici e recupero tramite RAG vettoriale.*
+### 📅 FASE 4: Multi-Agente Coordinato + Memoria Persistente + Training
+*Obiettivo: Apprendimento e ottimizzazione continua.*
 
-- [x] **C64 Documentation Agent**
-  - Indicizzazione semantica di manuali di riferimento:
-    - *Commodore 64 Programmer's Reference Guide* (BASIC comandi e variabili).
-    - *Mapping the Commodore 64* (mappa di memoria cruciale).
-    - Guide dei chip (VIC-II, SID, CIA) ed opcodes MOS 6502.
-- [x] **RAG Implementation (Qdrant)**
-  - Completare il client `rag/qdrant_client.py` con una pipeline reale di ingestion ed embedding.
-  - Supportare query semantiche dettagliate (es. *"Come cambio il colore del bordo?"* ➔ `$D020`).
-- [x] **Code Examples Database**
-  - Creare un database ricercabile di snippet e pattern assembly comuni (scrolling, sprite animation, raster interrupt) inserito in `knowledge/examples/code_snippets.md`.
+- [x] **Orchestrazione Multi-Agente & Closed Loop Semantico** (Autocorrezione e verifica visiva).
+- [x] **Knowledge Distillation & LoRA Fine-Tuning** ➔ `workflows/distillation/`, `workflows/training/`
+  - [x] Creare stubs/pipeline di distillation (`workflows/distillation/distiller.py`) e fine-tuning LoRA (`workflows/training/lora_train.py`) per abilitare l'apprendimento dai pattern closed-loop di successo.
+  - [x] Migrare l'ottimizzatore `skills/optimize_6502/cycle_counter.py` per profiling cicli CPU.
 
 ---
 
-### 📅 FASE 6: Funzionalità Avanzate & Polish
-*Obiettivo: Strumenti di ottimizzazione avanzati, supporto multi-piattaforma e CI/CD.*
+### 📅 FASE 5: Consolidamento & Deprecazione Legacy
+*Obiettivo: Test di integrazione finali, documentazione unificata e archiviazione dei vecchi repository.*
 
-- [ ] **SID/Sprite Analyzer**
-  - Analisi in tempo reale dello stato dei registri audio SID (`$D400` - `$D41C`) e degli sprite attivi.
-- [ ] **Performance Profiling**
-  - Profiling accurato dei cicli di clock consumati dalle singole routine assembly per identificare bottleneck e proporre ottimizzazioni automatiche.
-- [ ] **Supporto Multi-Piattaforma**
-  - Estensione del supporto ad altre macchine a 8-bit Commodore (C128, VIC-20, Plus/4, PET) configurando i relativi emulatori di VICE (`x128`, `xvic`, ecc.).
-- [ ] **Integrazione CI/CD**
-  - Setup di GitHub Actions per test automatici del codice assembly e generazione automatica dei file `.PRG` di release.
-- [ ] **Web UI Dashboard**
-  - Pannello web per monitorare l'esecuzione degli agenti, visualizzare la memoria del C64 in tempo reale e visualizzare lo schermo dell'emulatore.
+- [x] **Test Suite di Migrazione Integrata**
+  - [x] Scrivere `tests/test_migration.py` per testare l'accuratezza RAG, la deduplicazione SHA256, il chunking, il crawl pipeline e la compilazione PYC64.
+  - [x] Assicurarsi che tutti i test passino (`pytest tests/test_platform.py` + `pytest tests/test_migration.py`).
+- [x] **Documentazione di Migrazione** (Creare `docs/MIGRATION_SDK_TO_HERMES.md` per chiarire la transizione).
+- [x] **Deprecazione e Archiviazione Repository Orfani** (Istruzioni di dismissione per C64-Intelligence-SDK, C64-LLM, PYC64, C64GameTutorial, C64-Scrapy, C64-KB-Agent).
 
 ---
 
-## 📊 METRICHE DI SUCCESSO
-
-- **Fase 1**: Pipeline closed-loop end-to-end completata in meno di 10 secondi (generazione ➔ compilazione ACME ➔ esecuzione VICE ➔ screenshot).
-- **Fase 2**: Copertura del 100% per i comandi principali del monitor di VICE e analisi memoria.
-- **Fase 3**: Switch seamless e trasparente tra ACME e KickAssembler.
-- **Fase 4**: Loop autonomo di auto-correzione in grado di risolvere almeno l'80% degli errori sintattici e semantici comuni in 3 iterazioni.
-- **Fase 5**: Accuratezza del RAG vettoriale > 85% su domande tecniche specifiche sull'hardware C64.
-- **Fase 6**: Deploy automatico di release funzionanti via CI/CD con test suite superata al 100%.
+*Documento aggiornato e fuso da Google Jules per l'implementazione del refactoring unificato C64-Hermes-Agent.*

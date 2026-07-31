@@ -18,8 +18,8 @@
         "content": "Each voice utilizes 7 registers to define frequency, pulse width, control flags, and ADSR:",
         "topic": "sid",
         "registers": [
-          "$D41C",
-          "$D400"
+          "$D400",
+          "$D41C"
         ]
       }
     },
@@ -31,13 +31,13 @@
         "content": "- **$D400**: Frequency Low Byte\n- **$D401**: Frequency High Byte\n- **$D402**: Pulse Width Low Byte\n- **$D403**: Pulse Width High Byte\n- **$D404**: Control Register (Gate, Sync, Ring Mod, Test, Tri, Saw, Pulse, Noise)\n- **$D405**: Attack/Decay rates\n- **$D406**: Sustain/Release rates",
         "topic": "sid",
         "registers": [
-          "$D402",
-          "$D405",
           "$D401",
-          "$D400",
           "$D406",
-          "$D403",
-          "$D404"
+          "$D402",
+          "$D400",
+          "$D405",
+          "$D404",
+          "$D403"
         ]
       }
     },
@@ -49,13 +49,13 @@
         "content": "- **$D407**: Frequency Low Byte\n- **$D408**: Frequency High Byte\n- **$D409**: Pulse Width Low Byte\n- **$D40A**: Pulse Width High Byte\n- **$D40B**: Control Register\n- **$D40C**: Attack/Decay rates\n- **$D40D**: Sustain/Release rates",
         "topic": "sid",
         "registers": [
+          "$D40B",
+          "$D40D",
+          "$D40C",
+          "$D409",
           "$D407",
           "$D408",
-          "$D409",
-          "$D40A",
-          "$D40C",
-          "$D40B",
-          "$D40D"
+          "$D40A"
         ]
       }
     },
@@ -67,13 +67,13 @@
         "content": "- **$D40E**: Frequency Low Byte\n- **$D40F**: Frequency High Byte\n- **$D410**: Pulse Width Low Byte\n- **$D411**: Pulse Width High Byte\n- **$D412**: Control Register\n- **$D413**: Attack/Decay rates\n- **$D414**: Sustain/Release rates",
         "topic": "sid",
         "registers": [
-          "$D410",
-          "$D40F",
-          "$D411",
-          "$D414",
           "$D412",
           "$D40E",
-          "$D413"
+          "$D414",
+          "$D411",
+          "$D40F",
+          "$D413",
+          "$D410"
         ]
       }
     },
@@ -85,10 +85,10 @@
         "content": "- **$D415**: Filter Cutoff Frequency Low\n- **$D416**: Filter Cutoff Frequency High\n- **$D417**: Resonance and Filter Routing\n- **$D418**: Volume & Filter Mode Select (Low-pass, Band-pass, High-pass, Volume 0-15)",
         "topic": "sid",
         "registers": [
-          "$D415",
           "$D417",
-          "$D416",
-          "$D418"
+          "$D418",
+          "$D415",
+          "$D416"
         ]
       }
     },
@@ -120,9 +120,9 @@
         "content": "Flashes the border color of the screen.\n```assembly\n* = $c000\nloop:\n    inc $d020   ; Increment border color\n    lda $dc01   ; Read keyboard row\n    cmp #$ff    ; Check if keys are pressed\n    beq loop    ; Repeat indefinitely\n    rts\n```",
         "topic": "examples",
         "registers": [
-          "$d020",
           "$dc01",
-          "$c000"
+          "$c000",
+          "$d020"
         ]
       }
     },
@@ -134,15 +134,15 @@
         "content": "Initializes sprite 0 at the center of the screen with visual data.\n```assembly\n* = $c000\n    ; 1. Set sprite pointer for Sprite 0\n    ; Default screen base is $0400, sprite pointer is at $07F8\n    lda #$20        ; Point Sprite 0 data to $0800 ($20 * 64 = $0800)\n    sta $07f8\n\n    ; 2. Initialize sprite shape data\n    ldx #0\nclear_sprite:\n    lda #$ff        ; Solid block\n    sta $0800,x\n    inx\n    cpx #63\n    bne clear_sprite\n\n    ; 3. Enable Sprite 0 and set coordinates\n    lda #$01\n    sta $d015        ; Enable Sprite 0\n\n    lda #150\n    sta $d000        ; Sprite 0 X position\n    sta $d001        ; Sprite 0 Y position\n\n    lda #5\n    sta $d027        ; Sprite 0 color to green\n    rts\n```",
         "topic": "examples",
         "registers": [
-          "$d001",
-          "$c000",
-          "$07f8",
-          "$d015",
-          "$d000",
-          "$07F8",
           "$d027",
+          "$c000",
           "$0800",
-          "$0400"
+          "$d001",
+          "$d000",
+          "$07f8",
+          "$0400",
+          "$d015",
+          "$07F8"
         ]
       }
     },
@@ -154,17 +154,17 @@
         "content": "A standard raster line IRQ setup to swap border colors and execute clean screen transitions.\n```assembly\n* = $c000\n    sei             ; Disable interrupts\n\n    ; Turn off CIA Timer interrupts so VIC raster interrupt can run exclusively\n    lda #$7f\n    sta $dc0d\n    sta $dd0d\n\n    ; Setup VIC raster interrupt\n    lda #$01\n    sta $d01a        ; Enable raster interrupt mask\n\n    ; Set target raster line\n    lda #120\n    sta $d012        ; Target line = 120\n    lda $d011\n    and #$7f         ; Clear most significant bit of target line\n    sta $d011\n\n    ; Redirect IRQ vector\n    lda #<irq_handler\n    sta $0314\n    lda #>irq_handler\n    sta $0315\n\n    cli             ; Enable interrupts\n    rts             ; Return to BASIC\n\nirq_handler:\n    ; Acknowledge raster interrupt\n    lda #$01\n    sta $d019\n\n    ; Swap border color to green, wait, then back to blue\n    lda #$05\n    sta $d020\n    ldx #20\ndelay:\n    dex\n    bne delay\n    lda #$06\n    sta $d020\n\n    ; Finalize interrupt handling\n    jmp $ea31       ; Jump to standard KERNAL interrupt exit\n```",
         "topic": "examples",
         "registers": [
-          "$d019",
-          "$ea31",
-          "$c000",
-          "$d011",
-          "$d020",
           "$d012",
-          "$0315",
-          "$dc0d",
-          "$0314",
+          "$d01a",
           "$dd0d",
-          "$d01a"
+          "$d019",
+          "$0314",
+          "$c000",
+          "$0315",
+          "$d020",
+          "$dc0d",
+          "$d011",
+          "$ea31"
         ]
       }
     },
@@ -186,17 +186,17 @@
         "content": "Controls Keyboard scanning, Joysticks, and Timer A/B interrupts for BASIC/KERNAL system execution.\n\n- **$DC00** (56320): Keyboard matrix columns scan / Joystick Port 2 data.\n- **$DC01** (56321): Keyboard matrix rows scan / Joystick Port 1 data.\n- **$DC02**: Data Direction Register Port A.\n- **$DC03**: Data Direction Register Port B.\n- **$DC04 / $DC05**: Timer A Latch Low/High.\n- **$DC06 / $DC07**: Timer B Latch Low/High.\n- **$DC0D** (56333): Interrupt Control Register (Read to clear IRQs, write to enable Timer A/B interrupts).\n- **$DC0E / $DC0F**: Timer A / Timer B Control Register (Start/stop timer, configure mode).",
         "topic": "cia",
         "registers": [
-          "$DC0E",
-          "$DC03",
-          "$DC0D",
-          "$DC06",
-          "$DC04",
-          "$DC01",
-          "$DC02",
-          "$DC0F",
-          "$DC07",
           "$DC00",
-          "$DC05"
+          "$DC01",
+          "$DC0F",
+          "$DC0D",
+          "$DC04",
+          "$DC02",
+          "$DC06",
+          "$DC0E",
+          "$DC05",
+          "$DC03",
+          "$DC07"
         ]
       }
     },
@@ -208,17 +208,17 @@
         "content": "Controls VIC-II video bank selection, serial bus (IEC) communications, and User Port I/O.\n\n- **$DD00** (56576): IEC lines and VIC-II Memory Bank Selection:\n  - Bits 0-1 set VIC-II Bank:\n    - `%11` (3): Bank 0 ($0000-$3FFF)\n    - `%10` (2): Bank 1 ($4000-$7FFF)\n    - `%01` (1): Bank 2 ($8000-$BFFF)\n    - `%00` (0): Bank 3 ($C000-$FFFF)\n- **$DD0D**: Interrupt Control Register (CIA 2 generates non-maskable interrupts / NMI).",
         "topic": "cia",
         "registers": [
-          "$DD0F",
-          "$C000",
-          "$BFFF",
           "$8000",
-          "$3FFF",
           "$0000",
-          "$DD00",
+          "$C000",
           "$FFFF",
-          "$7FFF",
+          "$DD0D",
           "$4000",
-          "$DD0D"
+          "$7FFF",
+          "$DD0F",
+          "$BFFF",
+          "$DD00",
+          "$3FFF"
         ]
       }
     },
@@ -252,8 +252,8 @@
         "content": "The MOS 6502 CPU contains 6 internal registers:\n- **Accumulator (A)**: 8-bit primary register for arithmetic and logical operations.\n- **X Index Register (X)**: 8-bit index register, often used for loops and memory indexing.\n- **Y Index Register (Y)**: 8-bit index register, similar to X.\n- **Program Counter (PC)**: 16-bit register holding the address of the next instruction to execute.\n- **Stack Pointer (SP)**: 8-bit register pointing to the stack page ($0100 - $01FF).\n- **Status Register (SR)**: 8-bit register containing status flags:\n  - **Negative (N)**: Bit 7. Set if result is negative.\n  - **Overflow (V)**: Bit 6. Set if signed overflow occurs.\n  - **Break (B)**: Bit 4. Set when BRK is executed.\n  - **Decimal (D)**: Bit 3. Set decimal mode (BCD).\n  - **Interrupt Disable (I)**: Bit 2. Disables maskable interrupts.\n  - **Zero (Z)**: Bit 1. Set if result is zero.\n  - **Carry (C)**: Bit 0. Set if carry occurs.",
         "topic": "mos6502",
         "registers": [
-          "$01FF",
-          "$0100"
+          "$0100",
+          "$01FF"
         ]
       }
     },
@@ -287,10 +287,10 @@
         "content": "The C64 KERNAL is standard system software stored in ROM ($E000 - $FFFF). It exposes standardized routines at the jump table ($FF81 - $FFF6) allowing software to perform operations safely without direct hardware dependence.",
         "topic": "kernal",
         "registers": [
+          "$E000",
           "$FFFF",
           "$FFF6",
-          "$FF81",
-          "$E000"
+          "$FF81"
         ]
       }
     },
@@ -348,9 +348,9 @@
         "content": "- **Description**: Establishes link between logical file number, device, and secondary address (requires `SETLFS` at `$FFBA` and `SETNAM` at `$FFBD` first).",
         "topic": "kernal",
         "registers": [
-          "$FFBA",
           "$FFBD",
-          "$FFC0"
+          "$FFC0",
+          "$FFBA"
         ]
       }
     },
@@ -440,22 +440,22 @@
         "content": "| Register | Hex | Description |\n|----------|-----|-------------|\n| **$D000** | 53248 | Sprite 0 X Coordinate |\n| **$D001** | 53249 | Sprite 0 Y Coordinate |\n| **$D010** | 53264 | Most Significant Bit of Sprite 0-7 X Coordinates |\n| **$D011** | 53265 | Screen Control Register 1 (Raster Bit 8, Screen blank, 25-row mode) |\n| **$D012** | 53266 | Raster Register (Current raster line / target for interrupt) |\n| **$D015** | 53269 | Sprite Enable Register (Bits 0-7 enable sprites 0-7) |\n| **$D016** | 53270 | Screen Control Register 2 (Multi-color, 40-column mode, horizontal scroll) |\n| **$D018** | 53272 | Memory Pointers (Character/Screen Memory matrix setup) |\n| **$D019** | 53273 | VIC Interrupt Flag Register (Acknowledge interrupts by writing $01) |\n| **$D01A** | 53274 | VIC Interrupt Mask Register (Enable raster interrupts by setting bit 0) |\n| **$D01C** | 53276 | Sprite Multi-color Select |\n| **$D01E** | 53278 | Sprite-to-background Collision Flag Register |\n| **$D01F** | 53279 | Sprite-to-sprite Collision Flag Register |\n| **$D020** | 53280 | Border Color Register |\n| **$D021** | 53281 | Background Color 0 Register |",
         "topic": "vicii",
         "registers": [
-          "$D018",
-          "$D000",
           "$D012",
           "$D01C",
-          "$D020",
+          "$D01A",
+          "$D02E",
+          "$D001",
+          "$D019",
+          "$D01F",
+          "$D021",
+          "$D018",
+          "$D000",
           "$D015",
           "$D016",
-          "$D021",
-          "$D01F",
-          "$D001",
-          "$D02E",
-          "$D010",
+          "$D020",
           "$D011",
-          "$D01A",
-          "$D019",
-          "$D01E"
+          "$D01E",
+          "$D010"
         ]
       }
     },
@@ -467,22 +467,22 @@
         "content": "- **Screen Memory**: Default is `$0400 - $07E7` (1024 - 2023 decimal, 1000 bytes matrix).\n- **Color RAM**: Always mapped at `$D800 - $DBE7` (55296 - 56295 decimal).\n- **Sprite Pointers**: Screen RAM base + `$03F8` to `$03FF` (default is `$07F8 - $07FF`).\n- **VIC-II Access limits**: Can address only 16KB of memory at a time (Bank 0: $0000-$3FFF, Bank 1: $4000-$7FFF, Bank 2: $8000-$BFFF, Bank 3: $C000-$FFFF).",
         "topic": "vicii",
         "registers": [
-          "$C000",
-          "$DBE7",
-          "$BFFF",
           "$8000",
-          "$03FF",
-          "$3FFF",
           "$0000",
-          "$07E7",
-          "$07F8",
-          "$07FF",
-          "$0400",
-          "$03F8",
+          "$C000",
+          "$BFFF",
           "$FFFF",
+          "$0400",
+          "$4000",
           "$7FFF",
+          "$03FF",
+          "$03F8",
+          "$DBE7",
+          "$07FF",
+          "$07E7",
           "$D800",
-          "$4000"
+          "$3FFF",
+          "$07F8"
         ]
       }
     },
@@ -494,9 +494,150 @@
         "content": "To set the border color to red and the background color to black, write to `$D020` and `$D021`:\n- POKE 53280, 2 (Border to Red)\n- POKE 53281, 0 (Background to Black)\n\nAssembly:\n```assembly\nLDA #$02\nSTA $D020\nLDA #$00\nSTA $D021\nRTS\n```",
         "topic": "vicii",
         "registers": [
-          "$D021",
-          "$D020"
+          "$D020",
+          "$D021"
         ]
+      }
+    },
+    {
+      "id": "it_161abbe8dff14f0b",
+      "payload": {
+        "source": "knowledge/tutorial/it/capitolo14.md",
+        "title": "Capitolo 14: I Raster Interrupt",
+        "content": "In questo capitolo vedremo come programmare i raster interrupt sul Commodore 64, una tecnica fondamentale per creare demo e giochi avanzati (es. split-screen, scroller colorati e barre di raster).",
+        "topic": "it",
+        "registers": []
+      }
+    },
+    {
+      "id": "it_28de59cc2d3c9699",
+      "payload": {
+        "source": "knowledge/tutorial/it/capitolo14.md",
+        "title": "14.1 Cos'è un Raster Interrupt?",
+        "content": "Il chip video VIC-II disegna lo schermo riga per riga (da 0 a 311 nell'emulazione PAL). Un raster interrupt permette di interrompere temporaneamente la CPU ad una specifica riga di scansione del pennello elettronico per eseguire una routine custom (es. cambiare colore del bordo o dello sfondo), per poi restituire il controllo al flusso principale.",
+        "topic": "it",
+        "registers": []
+      }
+    },
+    {
+      "id": "it_2a6893b8036cfb04",
+      "payload": {
+        "source": "knowledge/tutorial/it/capitolo14.md",
+        "title": "14.2 I Registri Chiave del VIC-II",
+        "content": "- `$D011` (Bit 7): L'8° bit della riga raster programmata (poiché le righe PAL arrivano a 311, serve un 9° bit oltre a `$D012`).\n- `$D012`: Registro di lettura/scrittura per la riga raster a cui triggerare l'interrupt.\n- `$D019` (Bit 0): Bit di stato dell'interrupt raster (va pulito scrivendo un 1 per consentire successivi interrupt).\n- `$D01A` (Bit 0): Abilitazione dell'interrupt raster (1 = abilitato, 0 = disabilitato).",
+        "topic": "it",
+        "registers": [
+          "$D012",
+          "$D01A",
+          "$D019",
+          "$D011"
+        ]
+      }
+    },
+    {
+      "id": "it_89f36339bce5a50f",
+      "payload": {
+        "source": "knowledge/tutorial/it/capitolo14.md",
+        "title": "14.3 Struttura di una Routine Raster Interrupt",
+        "content": "Ecco un esempio completo di una routine raster stabile:\n```assembly\n* = $c000\n    sei         ; Disabilita gli interrupt di sistema\n    lda #$7f\n    sta $dc0d   ; Disabilita i timer della CIA 1 (per eliminare il jitter della tastiera)\n    lda $dc0d   ; Conferma e pulisce eventuali interrupt CIA pendenti\n    \n    lda #$01\n    sta $d01a   ; Abilita i raster interrupt sul VIC-II\n    \n    lda #$1b\n    sta $d011   ; Imposta il bit 7 della riga raster a 0 (righe < 256)\n    lda #$80\n    sta $d012   ; Triggera l'interrupt alla riga raster 128 ($80)\n    \n    lda #<irq_handler\n    sta $0314   ; Imposta il vettore di interrupt (low byte)\n    lda #>irq_handler\n    sta $0315   ; Imposta il vettore di interrupt (high byte)\n    \n    cli         ; Riabilita gli interrupt\n    rts         ; Ritorna al BASIC\n\nirq_handler:\n    lda #$02\n    sta $d020   ; Cambia colore del bordo a Rosso\n    \n    ; Ritardo per simulare una barra colorata stabile\n    ldx #$10\ndelay:\n    dex\n    bne delay\n    \n    lda #$01\n    sta $d020   ; Ripristina il colore del bordo a Bianco\n    \n    lsr $d019   ; Conferma l'avvenuto interrupt (scrive 1 sul bit 0 di $D019)\n    jmp $ea31   ; Salta alla routine standard KERNAL di gestione interrupt\n```",
+        "topic": "it",
+        "registers": [
+          "$d012",
+          "$d01a",
+          "$D019",
+          "$d019",
+          "$0314",
+          "$c000",
+          "$0315",
+          "$d020",
+          "$dc0d",
+          "$d011",
+          "$ea31"
+        ]
+      }
+    },
+    {
+      "id": "it_de22835d8f91a76f",
+      "payload": {
+        "source": "knowledge/tutorial/it/capitolo01.md",
+        "title": "Capitolo 1: Introduzione al Commodore 64, BASIC V2 e Assembly",
+        "content": "Benvenuto nel primo capitolo del manuale didattico di C64 Hermes Intelligence Platform. In questo capitolo esploreremo i concetti fondamentali dell'architettura a 8-bit del Commodore 64.",
+        "topic": "it",
+        "registers": []
+      }
+    },
+    {
+      "id": "it_793f4925fc6c28ab",
+      "payload": {
+        "source": "knowledge/tutorial/it/capitolo01.md",
+        "title": "1.1 L'architettura del Commodore 64",
+        "content": "Il Commodore 64 è basato sul microprocessore MOS 6510 (una variante del 6502) operante alla frequenza di circa 1 MHz. Dispone di 64 KB di memoria RAM e di diversi chip specializzati:\n- **VIC-II (Video Interface Computer)**: controlla la grafica, la memoria dei caratteri, gli sprite e i raster interrupt.\n- **SID (Sound Interface Device)**: controlla la sintesi sonora tramite tre oscillatori indipendenti, filtri analogici ed inviluppi ADSR.\n- **CIA 1 & 2 (Complex Interface Adapter)**: gestiscono l'I/O di sistema, la tastiera, le porte dei joystick e i timer di sistema.",
+        "topic": "it",
+        "registers": []
+      }
+    },
+    {
+      "id": "it_464d9de33917438c",
+      "payload": {
+        "source": "knowledge/tutorial/it/capitolo01.md",
+        "title": "1.2 Primi Passi con il BASIC V2",
+        "content": "Il BASIC V2 è l'ambiente di default caricato all'avvio del Commodore 64. Consente di scrivere semplici programmi numerati.\nEsempio classico:\n```basic\n10 PRINT \"HELLO WORLD\"\n20 GOTO 10\n```",
+        "topic": "it",
+        "registers": []
+      }
+    },
+    {
+      "id": "it_010260dd46e39490",
+      "payload": {
+        "source": "knowledge/tutorial/it/capitolo01.md",
+        "title": "1.3 L'Assembly MOS 6502",
+        "content": "Per sfruttare appieno la potenza del Commodore 64, è necessario programmare direttamente in Assembly 6502. L'Assembly comunica direttamente con i registri della CPU (`A`, `X`, `Y`) e con gli indirizzi hardware dei chip di supporto.\nEsempio elementare di caricamento e scrittura sul registro del colore del bordo (`$D020`):\n```assembly\n* = $c000\n    lda #$01    ; Carica il valore 1 (colore bianco) nel registro Accumulatore\n    sta $d020   ; Salva il valore all'indirizzo $D020 (VIC Border Color)\n    rts         ; Ritorna al BASIC (Return from Subroutine)\n```",
+        "topic": "it",
+        "registers": [
+          "$D020",
+          "$c000",
+          "$d020"
+        ]
+      }
+    },
+    {
+      "id": "en_d13baa1216ebe9d8",
+      "payload": {
+        "source": "knowledge/tutorial/en/chapter01.md",
+        "title": "Chapter 1: Introduction to the Commodore 64, BASIC V2, and Assembly",
+        "content": "Welcome to Chapter 1 of the C64 Hermes Intelligence Platform training manual. In this chapter, we will cover the core architectural concepts of the Commodore 64.",
+        "topic": "en",
+        "registers": []
+      }
+    },
+    {
+      "id": "en_24e53643799aeee5",
+      "payload": {
+        "source": "knowledge/tutorial/en/chapter01.md",
+        "title": "1.1 Architecture Overview",
+        "content": "The Commodore 64 is based on the MOS 6510 microprocessor, a variant of the famous 6502, running at approximately 1 MHz. It features 64 KB of RAM and dedicated support chips:\n- **VIC-II (Video Interface Computer)**: Video rendering, custom character sets, hardware sprites, and raster interrupts.\n- **SID (Sound Interface Device)**: Sound synthesis featuring 3 independent oscillators, analog filters, and ADSR envelopes.\n- **CIA 1 & 2 (Complex Interface Adapter)**: Input/Output, scanning the keyboard, joystick ports, and system timers.",
+        "topic": "en",
+        "registers": []
+      }
+    },
+    {
+      "id": "en_380ea7ba5578a9df",
+      "payload": {
+        "source": "knowledge/tutorial/en/chapter14.md",
+        "title": "Chapter 14: Raster Interrupts",
+        "content": "In this chapter we will discuss how to program raster interrupts on the Commodore 64 to create advanced graphical demos, split-screen effects, and stable raster bars.",
+        "topic": "en",
+        "registers": []
+      }
+    },
+    {
+      "id": "en_3af04c7cecc406e4",
+      "payload": {
+        "source": "knowledge/tutorial/en/chapter14.md",
+        "title": "14.1 What is a Raster Interrupt?",
+        "content": "The VIC-II chip draws the screen row by row. A raster interrupt pauses normal execution when a specific raster line is reached, letting a custom routine execute (e.g. changing screen colors or sprite data) before resuming main execution.",
+        "topic": "en",
+        "registers": []
       }
     },
     {
@@ -504,6 +645,70 @@
       "payload": {
         "topic": "VIC-II",
         "address": "$D020"
+      }
+    }
+  ],
+  "temp_scraped_test": [
+    {
+      "id": 73869630,
+      "payload": {
+        "content": "\nTo achieve a double-irq or stable raster interrupt on the C64:\n1. Trigger initial interrupt on line Y.\n2. In the interrupt handler, set next interrupt to line Y+1 and change interrupt vector.\n3. Save SP, trigger CLI, and wait in a NOP loop.\n4. Second interrupt occurs precisely 1 cycle jittered.\n5. Fix jitter by inspecting cycle counter or executing standard jitter-fix assembly code.\n",
+        "chip_hardware": [
+          "VIC-II"
+        ],
+        "memory_addresses": [],
+        "instruction_mnemonics": [],
+        "language": "unknown",
+        "source": "codebase64.org",
+        "title": "Stable Raster Interrupt",
+        "author": "Groepaz",
+        "category": "VIC-II",
+        "tags": [
+          "raster",
+          "interrupt",
+          "stable"
+        ],
+        "url": "https://codebase64.org/doku.php?id=base:stable_raster_interrupt"
+      }
+    },
+    {
+      "id": 38460307,
+      "payload": {
+        "content": "\nDouble buffering C64 hardware sprites involves:\n- Allocating two blocks of 64 bytes for sprite pointers ($07F8-$07FF).\n- Swapping the active sprite pointers pointer on the vertical blank (raster line 240+).\n- This avoids sprite tearing and glitching during heavy screen rendering.\n",
+        "chip_hardware": [
+          "VIC-II"
+        ],
+        "memory_addresses": [
+          "$07FF",
+          "$07F8"
+        ],
+        "instruction_mnemonics": [],
+        "language": "unknown",
+        "source": "codebase64.org",
+        "title": "Double Buffering Sprites",
+        "category": "VIC-II",
+        "tags": [
+          "sprites",
+          "animation"
+        ],
+        "url": "https://codebase64.org/doku.php?id=base:double_buffering_sprites"
+      }
+    }
+  ],
+  "temp_test_collection": [
+    {
+      "id": 33338041,
+      "payload": {
+        "content": "# Capitolo 99: Test\n\nQuesto è un test di ingestione con il registro $D400 (SID).\n",
+        "chip_hardware": [
+          "SID"
+        ],
+        "memory_addresses": [
+          "$D400"
+        ],
+        "instruction_mnemonics": [],
+        "language": "unknown",
+        "source": "capitolo99.md"
       }
     }
   ]
