@@ -11,9 +11,9 @@ La filosofia del progetto è non fare fork di strumenti esistenti (VICE, ACME, K
 | Fase | Obiettivo Chiave | Componenti | Stato Generale |
 | :--- | :--- | :--- | :--- |
 | **Fase 0: Preparazione Infrastrutturale** | Setup Monorepo, Audit e Stub MCP iniziale | Monorepo, Submodules, Schemi MCP base | **Completata** |
-| **Fase 1: MVP Core (ACME + VICE Base)** | Pipeline minima funzionante: Assembla ➔ Esegui ➔ Screenshot | Wrapper ACME, Adapter x64sc, Pipeline Closed Loop Sintattica | **In corso (Implementazione MVP)** |
-| **Fase 2: Debug & Memoria (VICE Monitor)** | Ispezione runtime e controllo avanzato dell'emulatore | Monitor bidirezionale, Memory Agent, Debug Agent | **In corso** |
-| **Fase 3: Multi-Assembler & KickAssembler** | Supporto multi-assemblatore e funzionalità avanzate | KickAssembler Python, Interfaccia Unificata, Linker | **Da fare** |
+| **Fase 1: MVP Core (ACME + VICE Base)** | Pipeline minima funzionante: Assembla ➔ Esegui ➔ Screenshot | Wrapper ACME, Adapter x64sc, Pipeline Closed Loop Sintattica | **Completata** |
+| **Fase 2: Debug & Memoria (VICE Monitor)** | Ispezione runtime e controllo avanzato dell'emulatore | Monitor bidirezionale, Memory Agent, Debug Agent | **Completata** |
+| **Fase 3: Multi-Assembler & KickAssembler** | Supporto multi-assemblatore e funzionalità avanzate | KickAssembler Python, Interfaccia Unificata, Linker | **Completata** |
 | **Fase 4: Integrazione MCP & Loop Autonomo** | Esportazione server MCP, loop autonomo con self-healing | Server MCP conformi, Loop VLM/OCR, Integrazione client | **Da fare** |
 | **Fase 5: Knowledge Base & RAG Layer** | Database vettoriale e RAG per risposte contestuali | Qdrant Client, Scraper, Ingestione manuali storici, Snippet DB | **In corso** |
 | **Fase 6: Funzionalità Avanzate & Polish** | Analisi SID/Sprite, profiling cicli, CI/CD, UI/UX | Profiler, SID/Sprite Analyzer, Supporto multi-piattaforma, UI | **Futuribile** |
@@ -99,17 +99,17 @@ c64-hermes-agent/
 ### 📅 FASE 1: MVP Core (ACME + VICE Base)
 *Obiettivo: Pipeline minima funzionante: Assembla ➔ Esegui ➔ Screenshot ➔ Verifica.*
 
-- [ ] **C64 Assembler Agent — ACME Wrapper**
+- [x] **C64 Assembler Agent — ACME Wrapper**
   - Sviluppare un wrapper Python reale per il cross-assembler `acme`.
   - API Hermes / Tool MCP: `assemble_6502(assembly_code, output_path)`.
   - Gestione ed esportazione dell'output di compilazione: `.prg`, `.map`, `.lst`.
   - Parsing avanzato dei log di errore di ACME per permettere l'autocorrezione del codice da parte dell'LLM in caso di fallimento sintattico.
-- [ ] **C64 Emulator Agent — VICE Base Adapter**
+- [x] **C64 Emulator Agent — VICE Base Adapter**
   - Sviluppare un adapter Python reale per `x64sc` (VICE).
   - Gestire l'avvio headless (tramite `xvfb-run` e parametri `-nogui`) o con finestra controllata.
   - API Hermes / Tool MCP: `launch()`, `load_prg(prg_path)`, `reset()`, `send_keys(keys)`, `screenshot(output_path)`.
   - Supportare il salvataggio automatico dello screenshot su uscita tramite `-exitscreenshot`.
-- [ ] **Pipeline MVP (Closed Loop Sintattico)**
+- [x] **Pipeline MVP (Closed Loop Sintattico)**
   - Implementare il workflow orchestrato in `workflows/closed_loop.py` che unisce:
     1. Richiesta utente ➔ 2. Generazione codice (6502 Expert) ➔ 3. Compilazione (ACME) ➔ 4. Esecuzione (VICE) ➔ 5. Acquisizione Screenshot ➔ 6. Generazione Report.
 
@@ -118,7 +118,7 @@ c64-hermes-agent/
 ### 📅 FASE 2: Debug & Memoria (VICE Monitor)
 *Obiettivo: Ispezione runtime e controllo avanzato dell'emulatore.*
 
-- [ ] **Integrazione VICE Monitor Bidirezionale**
+- [x] **Integrazione VICE Monitor Bidirezionale**
   - Abilitare il remote monitor di VICE via socket TCP (usando `-remotemonitor`, `+binarymonitor` e `-remotemonitoraddress`).
   - Implementare la comunicazione bidirezionale per inviare comandi ed estrarre risposte in formato testo.
   - Comandi da implementare nel wrapper:
@@ -126,14 +126,14 @@ c64-hermes-agent/
     - `breakpoint(address)` — Impostazione di breakpoint.
     - `get_cpu_state()` — Lettura dei registri CPU (`A`, `X`, `Y`, `SP`, `PC`, `SR`).
     - `continue_execution()` / `stop_execution()`.
-- [ ] **C64 Memory Agent**
+- [x] **C64 Memory Agent**
   - Implementare tool di ispezione RAM:
     - `peek(address)` / `poke(address, value)`.
     - `dump_memory(start, end)`.
     - `dump_screen_memory()` — Lettura area video `$0400-$07E7`.
     - `inspect_sprite(n)` — Estrazione e decodifica dei dati dello sprite *n* (0-7).
     - `inspect_vic_registers()` — Lettura dei registri del VIC-II (`$D000` - `$D02E`).
-- [ ] **C64 Debug Agent**
+- [x] **C64 Debug Agent**
   - Implementare strumenti di analisi dinamica:
     - `trace_execution(steps)` — Tracciamento di *N* istruzioni.
     - `find_crash()` / `detect_infinite_loop()` — Rilevamento automatico di CPU crash (JAM) o loop infiniti tramite analisi PC/timeout.
@@ -144,12 +144,12 @@ c64-hermes-agent/
 ### 📅 FASE 3: Multi-Assembler & KickAssembler
 *Obiettivo: Supporto multi-assemblatore e funzionalità avanzate di build.*
 
-- [ ] **KickAssembler Agent**
+- [x] **KickAssembler Agent**
   - Sviluppare un wrapper Python per `KickAssembler` (basato su Java).
   - API Hermes: `assemble(source, assembler="kickass")`.
   - Supporto per macro avanzate, scripting integrato, e direttive di build.
   - Generazione di simboli e file di debug (`.vs`) compatibili con il monitor di VICE per caricare le etichette in fase di debug.
-- [ ] **Unified Assembler Interface**
+- [x] **Unified Assembler Interface**
   - Creare un'interfaccia di compilazione comune e unificata in `mcp/pyc64_compiler_server.py`.
   - Switch a runtime tra gli assemblatori supportati: `assembler="acme" | "kickass"`.
   - Normalizzazione del formato degli errori di compilazione per l'agente.

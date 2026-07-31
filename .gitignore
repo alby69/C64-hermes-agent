@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
+.pytest-cache/
 
 # Local memory databases and logs
 *.db

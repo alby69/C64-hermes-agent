@@ -163,6 +163,31 @@ class TestC64HermesPlatform(unittest.TestCase):
         self.assertEqual(res["status"], "error")
         self.assertTrue(len(res["errors"]) > 0 or "Compilation failed." in res["message"])
 
+    def test_kickassembler_compilation(self):
+        compiler = PYC64CompilerServer()
+        code = "* = $c000\nlda #$02\nrts"
+        res = compiler.call_tool("assemble_6502", {
+            "assembly_code": code,
+            "assembler": "kickass",
+            "output_path": "temp_kick_test.prg"
+        })
+        self.assertEqual(res["status"], "success")
+        self.assertTrue(res["size"] > 0)
+        if os.path.exists("temp_kick_test.prg"):
+            os.remove("temp_kick_test.prg")
+
+    def test_kickassembler_error_parsing(self):
+        compiler = PYC64CompilerServer()
+        err_code = "* = $c000\nINVALID_OPCODE #$01"
+        res = compiler.call_tool("assemble_6502", {
+            "assembly_code": err_code,
+            "assembler": "kickass",
+            "output_path": "temp_kick_err.prg"
+        })
+        self.assertEqual(res["status"], "error")
+        self.assertTrue(len(res["errors"]) > 0)
+        self.assertEqual(res["errors"][0]["severity"], "Error")
+
     def test_emulator_and_debugger_memory_apis(self):
         emulator = VICEEmulatorServer()
         debugger = C64DebuggerServer()
