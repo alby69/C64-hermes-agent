@@ -267,5 +267,84 @@ class TestC64HermesPlatform(unittest.TestCase):
             # Terminate emulator properly by quitting/getting screenshot
             emulator.call_tool("screenshot", {"output_path": "/tmp/test_clean.png"})
 
+    def test_mcp_stdio_server_handshake(self):
+        import io
+        import sys
+        import json
+        from mcp.mcp_server import run_stdio_server
+
+        # Craft mock requests
+        init_req = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2024-11-05",
+                "clientInfo": {"name": "test-client", "version": "1.0"}
+            }
+        }
+        list_req = {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/list"
+        }
+        call_req = {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "generate_code",
+                "arguments": {
+                    "language": "BASIC",
+                    "task": "print hello"
+                }
+            }
+        }
+
+        # Combine as lines
+        mock_input = f"{json.dumps(init_req)}\n{json.dumps(list_req)}\n{json.dumps(call_req)}\n"
+
+        # Mock stdin and stdout
+        orig_stdin = sys.stdin
+        orig_stdout = sys.stdout
+        try:
+            sys.stdin = io.StringIO(mock_input)
+            sys.stdout = io.StringIO()
+
+            run_stdio_server()
+
+            output = sys.stdout.getvalue()
+        finally:
+            sys.stdin = orig_stdin
+            sys.stdout = orig_stdout
+
+        # Parse output lines
+        lines = [line.strip() for line in output.splitlines() if line.strip()]
+        self.assertEqual(len(lines), 3)
+
+        # 1. Parse initialize response
+        res_init = json.loads(lines[0])
+        self.assertEqual(res_init["id"], 1)
+        self.assertEqual(res_init["result"]["protocolVersion"], "2024-11-05")
+
+        # 2. Parse tools/list response
+        res_list = json.loads(lines[1])
+        self.assertEqual(res_list["id"], 2)
+        tools = res_list["result"]["tools"]
+        self.assertTrue(len(tools) > 0)
+        # Check that we have prefixed tools as well
+        tool_names = [t["name"] for t in tools]
+        self.assertIn("geckos_build", tool_names)
+        self.assertIn("debugger_step", tool_names)
+        self.assertIn("generate_code", tool_names)
+
+        # 3. Parse tools/call response
+        res_call = json.loads(lines[2])
+        self.assertEqual(res_call["id"], 3)
+        content_text = res_call["result"]["content"][0]["text"]
+        content_data = json.loads(content_text)
+        self.assertEqual(content_data["status"], "success")
+        self.assertIn("HELLO C64", content_data["code"])
+
 if __name__ == '__main__':
     unittest.main()

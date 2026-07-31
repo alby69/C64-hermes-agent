@@ -209,6 +209,36 @@ Il compilatore analizza in tempo reale lo standard output per rilevare falliment
 
 ---
 
+## 🔌 Come avviare il Server MCP Standard (Stdio)
+
+Il server MCP unificato in `mcp/mcp_server.py` consente l'integrazione immediata con tutti i client compatibili con il protocollo **Model Context Protocol** (come **Claude Desktop**, **Cursor** o **Windsurf**) esponendo oltre 40 tool dei nostri 10 agenti specializzati in un singolo processo standard.
+
+Per eseguire il server standard MCP tramite stdio:
+
+```bash
+PYTHONPATH=. python mcp/mcp_server.py
+```
+
+### Esempio di Configurazione con Claude Desktop
+
+Per configurare il server con Claude Desktop, aggiungi il seguente blocco di configurazione nel tuo file `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "c64-hermes-platform": {
+      "command": "python",
+      "args": ["-m", "mcp.mcp_server"],
+      "env": {
+        "PYTHONPATH": "/percorso/della/tua/repository"
+      }
+    }
+  }
+}
+```
+
+---
+
 ## 🚀 Prossimi Passi
 
 Fai riferimento al file [ROADMAP.md](ROADMAP.md) per scoprire nel dettaglio il piano di implementazione suddiviso in fasi temporali, dalla chat specializzata con RAG fino all'automazione completa multi-agente con loop di feedback visivo.
