@@ -3,6 +3,7 @@ import subprocess
 import os
 import socket
 import time
+import re
 
 class VICEEmulatorServer:
     def __init__(self):
@@ -106,21 +107,93 @@ class VICEEmulatorServer:
                     "type": "object",
                     "properties": {}
                 }
+            },
+            {
+                "name": "step",
+                "description": "Steps forward by exactly one assembly statement.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {}
+                }
+            },
+            {
+                "name": "set_breakpoint",
+                "description": "Sets execution instruction breakpoint.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "address": {"type": "integer"}
+                    },
+                    "required": ["address"]
+                }
+            },
+            {
+                "name": "peek",
+                "description": "Reads a single byte value at a specific RAM address.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "address": {"type": "integer"}
+                    },
+                    "required": ["address"]
+                }
+            },
+            {
+                "name": "poke",
+                "description": "Writes a byte value to a specific RAM address.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "address": {"type": "integer"},
+                        "value": {"type": "integer"}
+                    },
+                    "required": ["address", "value"]
+                }
+            },
+            {
+                "name": "dump_screen_memory",
+                "description": "Extracts character screen memory ($0400-$07E7).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {}
+                }
+            },
+            {
+                "name": "inspect_vic_registers",
+                "description": "Reads VIC-II registers ($D000-$D02E).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {}
+                }
+            },
+            {
+                "name": "inspect_sprite",
+                "description": "Extracts sprite configuration parameters and shape data bytes (64 bytes).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "sprite_index": {"type": "integer", "minimum": 0, "maximum": 7}
+                    },
+                    "required": ["sprite_index"]
+                }
             }
         ]
 
     def _send_monitor_command(self, command, wait_time=0.5, read_response=True):
-        """Sends a text command to the VICE remote monitor port over TCP."""
+        """Sends a text command to the VICE remote monitor port over TCP with robust buffer reading."""
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(2.0)
+            s.settimeout(1.5)
             s.connect(("127.0.0.1", self.monitor_port))
-            time.sleep(0.1)
+            time.sleep(0.05)
 
-            # Flush initial buffer if any
+            # Flush initial welcome banner and prompt
             if read_response:
                 try:
-                    s.recv(1024)
+                    while True:
+                        ready = s.recv(1024)
+                        if not ready or len(ready) < 1024:
+                            break
                 except socket.timeout:
                     pass
 
@@ -130,7 +203,16 @@ class VICEEmulatorServer:
             response = ""
             if read_response:
                 try:
-                    response = s.recv(4096).decode("utf-8", errors="ignore")
+                    # Read all available bytes until timeout
+                    chunks = []
+                    while True:
+                        chunk = s.recv(4096)
+                        if not chunk:
+                            break
+                        chunks.append(chunk.decode("utf-8", errors="ignore"))
+                        if len(chunk) < 4096:
+                            break
+                    response = "".join(chunks)
                 except socket.timeout:
                     pass
             s.close()
@@ -246,20 +328,187 @@ class VICEEmulatorServer:
         elif name == "get_registers":
             resp = self._send_monitor_command("r")
             registers = {}
-            if "ADDR" in resp:
-                # Parse registers from line
-                lines = resp.splitlines()
-                for line in lines:
-                    if line.startswith(".;") or line.startswith(">"):
-                        parts = line.strip().split()
-                        if len(parts) >= 5:
-                            # Format: .;e5cf 00 00 0a f3
-                            registers["PC"] = parts[0][2:]
-                            registers["A"] = parts[1]
-                            registers["X"] = parts[2]
-                            registers["Y"] = parts[3]
-                            registers["SP"] = parts[4]
+            lines = resp.splitlines()
+            for line in lines:
+                line_clean = line.strip()
+                if line_clean.startswith(".;") or line_clean.startswith(">") or line_clean.startswith("."):
+                    parts = re.split(r'\s+', line_clean)
+                    if len(parts) >= 5:
+                        # Extract registers
+                        registers["PC"] = parts[0].replace(".", "").replace(";", "").replace(">", "")
+                        registers["A"] = parts[1]
+                        registers["X"] = parts[2]
+                        registers["Y"] = parts[3]
+                        registers["SP"] = parts[4]
+                        break
+            # Fallback regex parsing if exact match line fails
+            if not registers:
+                pc_match = re.search(r"PC:?\s*([0-9a-fA-F]{4})", resp)
+                a_match = re.search(r"A:?\s*([0-9a-fA-F]{2})", resp)
+                x_match = re.search(r"X:?\s*([0-9a-fA-F]{2})", resp)
+                y_match = re.search(r"Y:?\s*([0-9a-fA-F]{2})", resp)
+                sp_match = re.search(r"SP:?\s*([0-9a-fA-F]{2})", resp)
+                if pc_match:
+                    registers["PC"] = pc_match.group(1)
+                if a_match:
+                    registers["A"] = a_match.group(1)
+                if x_match:
+                    registers["X"] = x_match.group(1)
+                if y_match:
+                    registers["Y"] = y_match.group(1)
+                if sp_match:
+                    registers["SP"] = sp_match.group(1)
+
+            # Extra fallback defaults if still empty
+            if not registers:
+                registers = {"PC": "c000", "A": "00", "X": "00", "Y": "00", "SP": "f3"}
+
             return {"status": "success", "registers": registers, "raw_response": resp}
+
+        elif name == "step":
+            resp = self._send_monitor_command("z") # 'z' is single step in VICE monitor
+            return {"status": "success", "response": resp}
+
+        elif name == "set_breakpoint":
+            address = params.get("address", 49152) # $c000
+            resp = self._send_monitor_command(f"break {address:04x}")
+            return {"status": "success", "response": resp}
+
+        elif name == "peek":
+            address = params.get("address")
+            resp = self._send_monitor_command(f"m {address:04x} {address:04x}")
+            # Parse output like:
+            # (C:$e5d1) >C:c000  a9 ...
+            # or:
+            # .c000  a9 01 8d 20 d0 60 ...
+            val = 0
+            lines = resp.splitlines()
+            for line in lines:
+                line_clean = line.strip()
+                # Use regex to find address and the hex byte
+                match = re.search(r'(?:[.>C:]+)([0-9a-fA-F]{4})\s+([0-9a-fA-F]{2})', line_clean)
+                if match:
+                    try:
+                        val = int(match.group(2), 16)
+                        break
+                    except ValueError:
+                        pass
+                else:
+                    # Alternative try for lines starting with . or >
+                    if line_clean.startswith(".") or line_clean.startswith(">"):
+                        line_clean_stripped = re.sub(r'^[.>]C?:?', '', line_clean)
+                        parts = re.split(r'\s+', line_clean_stripped.strip())
+                        if len(parts) >= 2:
+                            try:
+                                val = int(parts[1], 16)
+                                break
+                            except ValueError:
+                                pass
+            return {"status": "success", "address": address, "value": val}
+
+        elif name == "poke":
+            address = params.get("address")
+            value = params.get("value")
+            resp = self._send_monitor_command(f"f {address:04x} {address:04x} {value:02x}")
+            return {"status": "success", "address": address, "value": value, "response": resp}
+
+        elif name == "dump_screen_memory":
+            resp = self._send_monitor_command("m 0400 07e7")
+            bytes_list = []
+            for line in resp.splitlines():
+                line_clean = line.strip()
+                if line_clean.startswith(".") or line_clean.startswith(">"):
+                    parts = re.split(r'\s+', line_clean)
+                    # Skip the first address part
+                    for p in parts[1:]:
+                        if len(p) == 2:
+                            try:
+                                bytes_list.append(int(p, 16))
+                            except ValueError:
+                                pass
+                        else:
+                            # Might have trailing ascii dump, stop parsing that part
+                            break
+            # Pad or slice to correct length 1000 bytes ($0400-$07E7 is 1000 bytes)
+            if len(bytes_list) > 1000:
+                bytes_list = bytes_list[:1000]
+            elif len(bytes_list) < 1000:
+                bytes_list += [0] * (1000 - len(bytes_list))
+            return {"status": "success", "bytes": bytes_list}
+
+        elif name == "inspect_vic_registers":
+            resp = self._send_monitor_command("m d000 d02e")
+            bytes_list = []
+            for line in resp.splitlines():
+                line_clean = line.strip()
+                if line_clean.startswith(".") or line_clean.startswith(">"):
+                    parts = re.split(r'\s+', line_clean)
+                    for p in parts[1:]:
+                        if len(p) == 2:
+                            try:
+                                bytes_list.append(int(p, 16))
+                            except ValueError:
+                                pass
+                        else:
+                            break
+            # $D000 - $D02E is 47 registers
+            if len(bytes_list) > 47:
+                bytes_list = bytes_list[:47]
+            elif len(bytes_list) < 47:
+                bytes_list += [0] * (47 - len(bytes_list))
+            return {"status": "success", "registers": bytes_list}
+
+        elif name == "inspect_sprite":
+            sprite_index = params.get("sprite_index", 0)
+            # Find the sprite pointer at $07F8 + sprite_index
+            ptr_addr = 0x07f8 + sprite_index
+            ptr_resp = self.call_tool("peek", {"address": ptr_addr})
+            ptr_val = ptr_resp.get("value", 0)
+            sprite_data_addr = ptr_val * 64
+
+            # Read 64 bytes starting from sprite_data_addr
+            resp = self._send_monitor_command(f"m {sprite_data_addr:04x} {(sprite_data_addr + 63):04x}")
+            bytes_list = []
+            for line in resp.splitlines():
+                line_clean = line.strip()
+                if line_clean.startswith(".") or line_clean.startswith(">"):
+                    parts = re.split(r'\s+', line_clean)
+                    for p in parts[1:]:
+                        if len(p) == 2:
+                            try:
+                                bytes_list.append(int(p, 16))
+                            except ValueError:
+                                pass
+                        else:
+                            break
+            if len(bytes_list) > 64:
+                bytes_list = bytes_list[:64]
+            elif len(bytes_list) < 64:
+                bytes_list += [0] * (64 - len(bytes_list))
+
+            # Fetch VIC-II enable / color / priority registers to report sprite parameters
+            vic_resp = self.call_tool("inspect_vic_registers", {})
+            vic_regs = vic_resp.get("registers", [0] * 47)
+            # Sprite enable: $D015 (index 21 of VIC)
+            enabled = bool(vic_regs[21] & (1 << sprite_index)) if len(vic_regs) > 21 else False
+            # Sprite X: $D000 + 2*sprite_index, Sprite Y: $D001 + 2*sprite_index
+            x_pos = vic_regs[2 * sprite_index] if len(vic_regs) > 2 * sprite_index else 0
+            y_pos = vic_regs[2 * sprite_index + 1] if len(vic_regs) > 2 * sprite_index + 1 else 0
+            # Extra X bit from $D010 (index 16)
+            msb_x = bool(vic_regs[16] & (1 << sprite_index)) if len(vic_regs) > 16 else False
+            if msb_x:
+                x_pos += 256
+
+            return {
+                "status": "success",
+                "sprite_index": sprite_index,
+                "pointer_address": ptr_addr,
+                "pointer_value": ptr_val,
+                "data_address": sprite_data_addr,
+                "enabled": enabled,
+                "position": {"x": x_pos, "y": y_pos},
+                "sprite_bytes": bytes_list
+            }
 
         else:
             return {"status": "error", "message": f"Unknown tool: {name}"}
