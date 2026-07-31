@@ -14,7 +14,7 @@ La filosofia del progetto è non fare fork di strumenti esistenti (VICE, ACME, K
 | **Fase 1: MVP Core (ACME + VICE Base)** | Pipeline minima funzionante: Assembla ➔ Esegui ➔ Screenshot | Wrapper ACME, Adapter x64sc, Pipeline Closed Loop Sintattica | **Completata** |
 | **Fase 2: Debug & Memoria (VICE Monitor)** | Ispezione runtime e controllo avanzato dell'emulatore | Monitor bidirezionale, Memory Agent, Debug Agent | **Completata** |
 | **Fase 3: Multi-Assembler & KickAssembler** | Supporto multi-assemblatore e funzionalità avanzate | KickAssembler Python, Interfaccia Unificata, Linker | **Completata** |
-| **Fase 4: Integrazione MCP & Loop Autonomo** | Esportazione server MCP, loop autonomo con self-healing | Server MCP conformi, Loop VLM/OCR, Integrazione client | **Da fare** |
+| **Fase 4: Integrazione MCP & Loop Autonomo** | Esportazione server MCP, loop autonomo con self-healing | Server MCP conformi, Loop VLM/OCR, Integrazione client | **Completata** |
 | **Fase 5: Knowledge Base & RAG Layer** | Database vettoriale e RAG per risposte contestuali | Qdrant Client, Scraper, Ingestione manuali storici, Snippet DB | **In corso** |
 | **Fase 6: Funzionalità Avanzate & Polish** | Analisi SID/Sprite, profiling cicli, CI/CD, UI/UX | Profiler, SID/Sprite Analyzer, Supporto multi-piattaforma, UI | **Futuribile** |
 
@@ -160,13 +160,13 @@ c64-hermes-agent/
 ### 📅 FASE 4: Integrazione MCP & Loop Autonomo
 *Obiettivo: Integrazione formale con lo standard Model Context Protocol e automazione di feedback.*
 
-- [ ] **Server MCP C64 Conforme**
+- [x] **Server MCP C64 Conforme**
   - Esportare formalmente le skill e i tool degli agenti conformi alle specifiche MCP 2025+.
   - Garantire compatibilità con i client standard (Claude Desktop, Cursor, Windsurf).
-- [ ] **Autonomous Loop (Closed Loop Semantico)**
+- [x] **Autonomous Loop (Closed Loop Semantico)**
   - Loop di feedback visivo-semantico autonomo: Generazione ➔ Compilazione ➔ Esecuzione ➔ Screenshot ➔ Vision-LLM (Visual Debugger) ➔ Correzione logica/grafica.
   - Utilizzare Vision-LLM o librerie OCR per verificare la correttezza visiva della demo o del testo a schermo.
-- [ ] **Valutazione Integrazioni Esterne**
+- [x] **Valutazione Integrazioni Esterne**
   - Integrare o interfacciarsi con adapter esistenti come `barryw/vice-mcp` o `c64bridge`.
   - Fornire supporto per `sim6502` o emulazione leggera per unit testing rapidi dell'assembly.
 
