@@ -1,17 +1,20 @@
 import os
 import json
 import re
+import math
 
 class QdrantClient:
     """
     Fully functional persistent client for Qdrant, providing lightweight
-    token-overlap and TF-IDF style semantic lookup for the RAG pipeline.
+    dense vector-based semantic search using sentence-transformers combined
+    with a sparse token-overlap/keyword-boost hybrid ranking layer.
     """
     def __init__(self, host: str = "localhost", port: int = 6333, store_path: str = "memory/qdrant_store.json"):
         self.host = host
         self.port = port
         self.store_path = store_path
         self.collections = {}
+        self.model = None  # Lazily initialized
         self._load_store()
 
     def _load_store(self):
@@ -26,7 +29,6 @@ class QdrantClient:
 
     def _save_store(self):
         """Saves collections to persistent JSON store."""
-        # Ensure directory exists
         os.makedirs(os.path.dirname(self.store_path), exist_ok=True)
         try:
             with open(self.store_path, "w", encoding="utf-8") as f:
@@ -40,6 +42,27 @@ class QdrantClient:
             self._save_store()
         return {"status": "success", "message": f"Collection {name} initialized."}
 
+    def _get_model(self):
+        """Lazily loads the sentence-transformers model to optimize startup time."""
+        if self.model is None:
+            try:
+                from sentence_transformers import SentenceTransformer
+                self.model = SentenceTransformer('all-MiniLM-L6-v2')
+            except Exception as e:
+                # Log error and fall back to TF-IDF
+                print(f"Failed to load SentenceTransformer: {e}")
+        return self.model
+
+    def get_embedding(self, text: str) -> list:
+        """Generates real 384-dimensional dense vector embeddings using SentenceTransformer."""
+        model = self._get_model()
+        if model is not None:
+            try:
+                return model.encode(text).tolist()
+            except Exception as e:
+                print(f"Error encoding text with SentenceTransformer: {e}")
+        return []
+
     def upsert_points(self, collection_name: str, points: list):
         if collection_name not in self.collections:
             self.create_collection(collection_name)
@@ -47,6 +70,14 @@ class QdrantClient:
         # Merge/update points based on unique ID to avoid duplicates
         existing_ids = {p.get("id") for p in self.collections[collection_name]}
         for pt in points:
+            # Generate real vector embedding on ingestion if content exists and vector is missing
+            if "vector" not in pt:
+                content = pt.get("payload", {}).get("content", "")
+                if content:
+                    embedding = self.get_embedding(content)
+                    if embedding:
+                        pt["vector"] = embedding
+
             pt_id = pt.get("id")
             if pt_id in existing_ids:
                 # Remove existing to replace
@@ -60,14 +91,25 @@ class QdrantClient:
         """Helper to tokenize text, keeping hex values and dollar registers."""
         if not text:
             return []
-        # Convert to lowercase, split by space/punctuation, keeping alphanumeric and '$' for registers
         tokens = re.findall(r'\$?[a-zA-Z0-9]+', text.lower())
         return tokens
 
-    def search(self, collection_name: str, query_vector: list, limit: int = 5, query_filter: dict = None, query_text: str = None):
+    def _cosine_similarity(self, v1: list, v2: list) -> float:
+        """Calculates cosine similarity between two numeric lists."""
+        if not v1 or not v2 or len(v1) != len(v2):
+            return 0.0
+        dot_product = sum(a * b for a, b in zip(v1, v2))
+        norm_a = math.sqrt(sum(a * a for a in v1))
+        norm_b = math.sqrt(sum(b * b for b in v2))
+        if norm_a == 0.0 or norm_b == 0.0:
+            return 0.0
+        return dot_product / (norm_a * norm_b)
+
+    def search(self, collection_name: str, query_vector: list, limit: int = 5, query_filter: dict = None, query_text: str = None, score_threshold: float = None):
         """
-        Retrieves matching documents, ranking by token-overlap / TF-IDF relevance score
-        and applying filters if specified.
+        Retrieves matching documents, ranking by real dense vector cosine similarity
+        boosted by sparse token-overlap metrics (hybrid search), while applying
+        filters and score thresholds.
         """
         if collection_name not in self.collections:
             return []
@@ -75,7 +117,6 @@ class QdrantClient:
         # Gather target documents
         candidates = []
         for p in self.collections[collection_name]:
-            # Apply filters first
             match = True
             if query_filter:
                 for k, v in query_filter.items():
@@ -90,57 +131,77 @@ class QdrantClient:
             if match:
                 candidates.append(p)
 
-        # If query_text is specified (or fallback to an empty vector check), score candidates
-        if not query_text and isinstance(query_vector, str):
-            # Safe boundary fallback
-            query_text = query_vector
+        # Resolve query text from list/vector if needed
+        text_query = query_text
+        if not text_query and isinstance(query_vector, str):
+            text_query = query_vector
 
-        if query_text:
-            scored_candidates = []
-            query_tokens = set(self._tokenize(query_text))
+        # Resolve query embedding vector if text is available and vector is missing
+        if not query_vector and text_query:
+            query_vector = self.get_embedding(text_query)
 
-            for cand in candidates:
+        scored_candidates = []
+        for cand in candidates:
+            cand_vector = cand.get("vector")
+            if not cand_vector:
+                # Dynamically encode content on-the-fly if missing
+                content = cand.get("payload", {}).get("content", "")
+                if content:
+                    cand_vector = self.get_embedding(content)
+                    if cand_vector:
+                        cand["vector"] = cand_vector
+                        self._save_store()
+
+            # Base cosine similarity
+            similarity_score = 0.0
+            if cand_vector and query_vector:
+                similarity_score = self._cosine_similarity(query_vector, cand_vector)
+
+            # Keyword boost (sparse representation matching)
+            keyword_boost = 0.0
+            if text_query:
+                query_tokens = set(self._tokenize(text_query))
                 payload = cand.get("payload", {})
-                score = 0.0
 
-                # Analyze various payload fields
-                for field in ["title", "topic", "registers", "content"]:
+                # Check exact register matching
+                registers_list = [r.lower() for r in payload.get("registers", [])]
+                for token in query_tokens:
+                    if token.startswith("$") or len(token) == 4:
+                        if token in registers_list:
+                            keyword_boost += 20.0  # Dominant boost for exact register matching
+
+                # Other token matches
+                for field in ["title", "topic", "content"]:
                     val = payload.get(field, "")
                     if not val:
                         continue
-
                     if isinstance(val, list):
                         field_text = " ".join([str(item) for item in val])
                     else:
                         field_text = str(val)
-
-                    field_tokens = self._tokenize(field_text)
-                    field_tokens_set = set(field_tokens)
-
-                    # Calculate overlap
+                    field_tokens_set = set(self._tokenize(field_text))
                     overlaps = query_tokens.intersection(field_tokens_set)
                     if overlaps:
-                        # Give different weights based on field relevance
                         weight = 1.0
-                        if field == "registers":
-                            weight = 5.0  # High importance for specific address match
-                        elif field == "topic" or field == "title":
-                            weight = 3.0  # High importance for titles
-                        elif field == "content":
-                            weight = 1.5
+                        if field == "topic" or field == "title":
+                            weight = 3.0
+                        for t in overlaps:
+                            keyword_boost += weight * (1.0 + field_text.lower().count(t) * 0.1)
 
-                        # Scoring based on overlap and frequency
-                        for token in overlaps:
-                            score += weight * (1.0 + field_text.lower().count(token) * 0.2)
+            # If a strict score threshold is set, evaluate pure semantic cosine similarity
+            if score_threshold is not None:
+                total_score = similarity_score
+                if total_score >= score_threshold:
+                    scored_candidates.append((cand, total_score + keyword_boost))
+            else:
+                total_score = similarity_score + keyword_boost
 
-                if score > 0:
-                    scored_candidates.append((cand, score))
+                # If we don't have query text or vectors, we match with default score
+                if not text_query and not query_vector:
+                    total_score = 1.0
 
-            # Sort candidates by score descending
-            scored_candidates.sort(key=lambda x: x[1], reverse=True)
-            results = [sc[0] for sc in scored_candidates[:limit]]
-        else:
-            # Fallback to simple slice if no query text provided
-            results = candidates[:limit]
+                scored_candidates.append((cand, total_score))
 
+        scored_candidates.sort(key=lambda x: x[1], reverse=True)
+        results = [sc[0] for sc in scored_candidates[:limit]]
         return results
